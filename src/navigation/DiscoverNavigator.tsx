@@ -1,6 +1,6 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CountryDetailsScreen } from '../features/discover/screens/CountryDetailsScreen';
-import { DiscoverScreen } from '../features/discover/screens/DiscoverScreen';
+import { DiscoverScreen } from '../features/countries/screens/DiscoverScreen';
 import { PersonalNotesPhotosScreen } from '../features/discover/screens/PersonalNotesPhotosScreen';
 import { colors, typography } from '../theme';
 import type { DiscoverStackParamList } from './types';
