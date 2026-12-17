@@ -1,4 +1,5 @@
 import Feather from '@expo/vector-icons/Feather';
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import {
   Image,
@@ -16,24 +17,25 @@ import type { Country } from '../types';
 interface CountryCardProps {
   country: Country;
   onPress?: () => void;
+  trailingAction?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }
 
-export function CountryCard({ country, onPress, style }: CountryCardProps) {
+export function CountryCard({ country, onPress, trailingAction, style }: CountryCardProps) {
   const [failedFlagUrl, setFailedFlagUrl] = useState<string | null>(null);
   const flagUrl = country.flags?.png || country.flags?.svg;
   const flagFailed = flagUrl !== undefined && flagUrl === failedFlagUrl;
   const name = country.name?.trim() || 'Country name unavailable';
 
   return (
-    <Pressable
-      accessibilityLabel={onPress ? `View details for ${name}` : name}
-      accessibilityRole={onPress ? 'button' : undefined}
-      disabled={!onPress}
-      onPress={onPress}
-      style={({ pressed }) => [styles.touchable, style, pressed && styles.pressed]}
-    >
-      <Card style={styles.card}>
+    <Card style={[styles.card, style]}>
+      <Pressable
+        accessibilityLabel={onPress ? `View details for ${name}` : name}
+        accessibilityRole={onPress ? 'button' : undefined}
+        disabled={!onPress}
+        onPress={onPress}
+        style={({ pressed }) => [styles.countryButton, pressed && styles.pressed]}
+      >
         <View style={styles.flagFrame}>
           {flagUrl && !flagFailed ? (
             <Image
@@ -67,24 +69,29 @@ export function CountryCard({ country, onPress, style }: CountryCardProps) {
         {onPress ? (
           <Feather color={colors.mutedText} name="chevron-right" size={20} />
         ) : null}
-      </Card>
-    </Pressable>
+      </Pressable>
+      {trailingAction}
+    </Card>
   );
 }
 
 const styles = StyleSheet.create({
-  touchable: {
+  countryButton: {
     flex: 1,
-  },
-  pressed: {
-    opacity: 0.82,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
   },
   card: {
+    flex: 1,
     minHeight: 116,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
+  },
+  pressed: {
+    opacity: 0.82,
   },
   flagFrame: {
     width: 76,

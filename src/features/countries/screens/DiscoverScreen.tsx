@@ -12,9 +12,13 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { EmptyState, ErrorState, Input, LoadingState, Screen } from '../../../components';
-import { useAppSelector } from '../../auth/state/hooks';
+import { useAppDispatch, useAppSelector } from '../../auth/state/hooks';
 import { colors, spacing, typography } from '../../../theme';
 import type { DiscoverStackParamList } from '../../../navigation/types';
+import { FavoriteStorageNotice } from '../../favourites/components/FavoriteStorageNotice';
+import { FavoriteToggleButton } from '../../favourites/components/FavoriteToggleButton';
+import { hydrateFavourites, persistFavourites } from '../../favourites/state/favouritesSlice';
+import { toFavoriteCountry } from '../../favourites/utils/countrySummary';
 import { CountryCard } from '../components/CountryCard';
 import { getCountriesErrorMessage, useGetCountriesQuery } from '../api/countriesApi';
 import type { Country } from '../types';
@@ -33,7 +37,11 @@ const regionFilters: RegionFilter[] = [
 
 export function DiscoverScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
+  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const { error: favouritesError, status: favouritesStatus } = useAppSelector(
+    (state) => state.favourites,
+  );
   const { data: countries, error, isFetching, isLoading, refetch } = useGetCountriesQuery();
   const [search, setSearch] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<RegionFilter>('All');
@@ -68,13 +76,21 @@ export function DiscoverScreen({ navigation }: Props) {
   );
 
   const renderCountry = useCallback(
-    ({ item }: { item: Country }) => (
-      <CountryCard
-        country={item}
-        onPress={item.alpha3Code ? () => openCountry(item) : undefined}
-      />
-    ),
-    [openCountry],
+    ({ item }: { item: Country }) => {
+      const favoriteCountry = toFavoriteCountry(item);
+      return (
+        <CountryCard
+          country={item}
+          onPress={item.alpha3Code ? () => openCountry(item) : undefined}
+          trailingAction={
+            favoriteCountry && user ? (
+              <FavoriteToggleButton country={favoriteCountry} userId={user.id} />
+            ) : null
+          }
+        />
+      );
+    },
+    [openCountry, user],
   );
 
   const keyExtractor = useCallback(
@@ -128,6 +144,20 @@ export function DiscoverScreen({ navigation }: Props) {
               </View>
               <Feather color={colors.primary} name="compass" size={28} />
             </View>
+
+            {favouritesError && user ? (
+              <FavoriteStorageNotice
+                error={favouritesError}
+                onRetry={() => {
+                  if (favouritesStatus === 'error') {
+                    void dispatch(hydrateFavourites(user.id));
+                  } else {
+                    void dispatch(persistFavourites(user.id));
+                  }
+                }}
+                status={favouritesStatus}
+              />
+            ) : null}
 
             <Input
               accessibilityLabel="Search countries"

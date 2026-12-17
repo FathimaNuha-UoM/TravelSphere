@@ -8,6 +8,10 @@ import { useEffect } from 'react';
 import { LoadingState, Screen } from '../components';
 import { useAppDispatch, useAppSelector } from '../features/auth/state/hooks';
 import { restoreSession } from '../features/auth/state/authSlice';
+import {
+  clearFavourites,
+  hydrateFavourites,
+} from '../features/favourites/state/favouritesSlice';
 import { colors } from '../theme';
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
@@ -31,10 +35,20 @@ const navigationTheme: Theme = {
 export function RootNavigator() {
   const dispatch = useAppDispatch();
   const { status, user } = useAppSelector((state) => state.auth);
+  const userId = user?.id;
+  const favourites = useAppSelector((state) => state.favourites);
 
   useEffect(() => {
     void dispatch(restoreSession());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (status === 'authenticated' && userId !== undefined) {
+      void dispatch(hydrateFavourites(userId));
+    } else {
+      dispatch(clearFavourites());
+    }
+  }, [dispatch, status, userId]);
 
   if (status === 'restoring') {
     return (
@@ -45,6 +59,18 @@ export function RootNavigator() {
   }
 
   const isAuthenticated = status === 'authenticated' && user !== null;
+
+  if (
+    isAuthenticated &&
+    user &&
+    (favourites.userId !== user.id || favourites.status === 'loading')
+  ) {
+    return (
+      <Screen>
+        <LoadingState message="Restoring your saved favourites..." />
+      </Screen>
+    );
+  }
 
   return (
     <NavigationContainer theme={navigationTheme}>
