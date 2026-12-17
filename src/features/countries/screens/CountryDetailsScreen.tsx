@@ -11,6 +11,12 @@ import {
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen } from '../../../components';
 import { colors, spacing, typography } from '../../../theme';
 import type { DiscoverStackParamList } from '../../../navigation/types';
+import { useAppDispatch, useAppSelector } from '../../auth/state/hooks';
+import { FavoriteStorageNotice } from '../../favourites/components/FavoriteStorageNotice';
+import { FavoriteToggleButton } from '../../favourites/components/FavoriteToggleButton';
+import { hydrateFavourites, persistFavourites } from '../../favourites/state/favouritesSlice';
+import { selectIsCountryFavorite } from '../../favourites/state/selectors';
+import { toFavoriteCountry } from '../../favourites/utils/countrySummary';
 import { CountryInfoCard } from '../components/CountryInfoCard';
 import { getCountriesErrorMessage, useGetCountryByCodeQuery } from '../api/countriesApi';
 import type { CountryCurrency, CountryLanguage } from '../types';
@@ -62,6 +68,14 @@ function formatLanguages(languages: CountryLanguage[] | null | undefined): strin
 export function CountryDetailsScreen({ navigation, route }: Props) {
   const { countryId } = route.params;
   const { width } = useWindowDimensions();
+  const dispatch = useAppDispatch();
+  const user = useAppSelector((state) => state.auth.user);
+  const { error: favouritesError, status: favouritesStatus } = useAppSelector(
+    (state) => state.favourites,
+  );
+  const isFavorite = useAppSelector((state) =>
+    selectIsCountryFavorite(state, countryId),
+  );
   const [failedFlagUrl, setFailedFlagUrl] = useState<string | null>(null);
   const { data: country, error, isFetching, isLoading, refetch } =
     useGetCountryByCodeQuery(countryId);
@@ -69,6 +83,7 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
   const flagUrl = country?.flags?.png || country?.flags?.svg || null;
   const flagFailed = flagUrl !== null && failedFlagUrl === flagUrl;
   const countryName = country?.name?.trim() || 'Country name unavailable';
+  const favoriteCountry = country ? toFavoriteCountry(country, countryId) : null;
   const errorMessage = error ? getCountriesErrorMessage(error) : null;
   const hasCountryInfo = Boolean(
     country &&
@@ -97,6 +112,20 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
         title="Back to Discover"
         variant="ghost"
       />
+
+      {favouritesError && user ? (
+        <FavoriteStorageNotice
+          error={favouritesError}
+          onRetry={() => {
+            if (favouritesStatus === 'error') {
+              void dispatch(hydrateFavourites(user.id));
+            } else {
+              void dispatch(persistFavourites(user.id));
+            }
+          }}
+          status={favouritesStatus}
+        />
+      ) : null}
 
       {isLoading && !country ? (
         <LoadingState message="Loading country details..." style={styles.state} />
@@ -150,14 +179,12 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
             <Text style={styles.countryName}>{countryName}</Text>
             <Text style={styles.countryCode}>Country code · {country.alpha3Code || countryId}</Text>
             <View style={styles.actionGroup}>
-              <Button
-                disabled
-                icon="heart"
-                style={styles.actionButton}
-                title="Add to favourites"
-                variant="outline"
-              />
-              <Text style={styles.helperText}>Favourites will be available in Phase 7.</Text>
+              {favoriteCountry && user ? (
+                <FavoriteToggleButton country={favoriteCountry} userId={user.id} />
+              ) : null}
+              <Text style={styles.helperText}>
+                {isFavorite ? 'Saved to your favourites' : 'Add to your favourites'}
+              </Text>
             </View>
           </Card>
 
@@ -290,9 +317,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.xs,
     marginTop: spacing.xs,
-  },
-  actionButton: {
-    width: '100%',
   },
   helperText: {
     color: colors.mutedText,
