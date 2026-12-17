@@ -19,6 +19,8 @@ import { FavoriteStorageNotice } from '../../favourites/components/FavoriteStora
 import { FavoriteToggleButton } from '../../favourites/components/FavoriteToggleButton';
 import { hydrateFavourites, persistFavourites } from '../../favourites/state/favouritesSlice';
 import { toFavoriteCountry } from '../../favourites/utils/countrySummary';
+import { JournalStorageNotice } from '../../journal/components/JournalStorageNotice';
+import { hydrateJournal, retryJournalStorage } from '../../journal/state/journalSlice';
 import { CountryCard } from '../components/CountryCard';
 import { getCountriesErrorMessage, useGetCountriesQuery } from '../api/countriesApi';
 import type { Country } from '../types';
@@ -42,6 +44,8 @@ export function DiscoverScreen({ navigation }: Props) {
   const { error: favouritesError, status: favouritesStatus } = useAppSelector(
     (state) => state.favourites,
   );
+  const { entries: journalEntries, error: journalError, status: journalStatus } =
+    useAppSelector((state) => state.journal);
   const { data: countries, error, isFetching, isLoading, refetch } = useGetCountriesQuery();
   const [search, setSearch] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<RegionFilter>('All');
@@ -84,13 +88,19 @@ export function DiscoverScreen({ navigation }: Props) {
           onPress={item.alpha3Code ? () => openCountry(item) : undefined}
           trailingAction={
             favoriteCountry && user ? (
-              <FavoriteToggleButton country={favoriteCountry} userId={user.id} />
+              <FavoriteToggleButton
+                country={favoriteCountry}
+                hasJournal={journalEntries.some(
+                  (entry) => entry.countryId === favoriteCountry.countryId,
+                )}
+                userId={user.id}
+              />
             ) : null
           }
         />
       );
     },
-    [openCountry, user],
+    [journalEntries, openCountry, user],
   );
 
   const keyExtractor = useCallback(
@@ -156,6 +166,19 @@ export function DiscoverScreen({ navigation }: Props) {
                   }
                 }}
                 status={favouritesStatus}
+              />
+            ) : null}
+            {journalError && user ? (
+              <JournalStorageNotice
+                error={journalError}
+                onRetry={() => {
+                  if (journalStatus === 'error') {
+                    void dispatch(hydrateJournal(user.id));
+                  } else {
+                    void dispatch(retryJournalStorage(user.id));
+                  }
+                }}
+                status={journalStatus}
               />
             ) : null}
 

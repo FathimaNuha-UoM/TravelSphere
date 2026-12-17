@@ -1,7 +1,7 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CountryDetailsScreen } from '../features/countries/screens/CountryDetailsScreen';
 import { DiscoverScreen } from '../features/countries/screens/DiscoverScreen';
-import { PersonalNotesPhotosScreen } from '../features/discover/screens/PersonalNotesPhotosScreen';
+import { TravelJournalScreen } from '../features/journal/screens/TravelJournalScreen';
 import { colors, typography } from '../theme';
 import type { DiscoverStackParamList } from './types';
 
@@ -29,9 +29,9 @@ export function DiscoverNavigator() {
         options={{ headerShown: false }}
       />
       <Stack.Screen
-        component={PersonalNotesPhotosScreen}
-        name="PersonalNotesPhotos"
-        options={{ title: 'Notes & photos' }}
+        component={TravelJournalScreen}
+        name="TravelJournal"
+        options={{ title: 'Travel Journal' }}
       />
     </Stack.Navigator>
   );

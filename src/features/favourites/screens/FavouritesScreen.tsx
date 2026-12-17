@@ -7,12 +7,58 @@ import { CountryCard } from '../../countries/components/CountryCard';
 import type { Country } from '../../countries/types';
 import { colors, spacing, typography } from '../../../theme';
 import type { MainTabParamList } from '../../../navigation/types';
+import { JournalStorageNotice } from '../../journal/components/JournalStorageNotice';
+import { hydrateJournal, retryJournalStorage } from '../../journal/state/journalSlice';
+import { selectHasJournalForCountry } from '../../journal/state/selectors';
 import { FavoriteStorageNotice } from '../components/FavoriteStorageNotice';
 import { FavoriteToggleButton } from '../components/FavoriteToggleButton';
 import { hydrateFavourites, persistFavourites } from '../state/favouritesSlice';
 import { selectFavoriteCount, selectFavoriteCountries } from '../state/selectors';
+import type { FavoriteCountry } from '../types';
 
 type Props = BottomTabScreenProps<MainTabParamList, 'Favourites'>;
+
+interface FavoriteCountryRowProps {
+  country: FavoriteCountry;
+  userId: number | null;
+  onOpen: () => void;
+}
+
+function FavoriteCountryRow({ country, userId, onOpen }: FavoriteCountryRowProps) {
+  const hasJournal = useAppSelector((state) =>
+    selectHasJournalForCountry(state, country.countryId),
+  );
+  const countryData: Country = {
+    name: country.name,
+    alpha3Code: country.countryId,
+    capital: country.capital,
+    region: country.region,
+    flags: country.flagUrl ? { png: country.flagUrl } : null,
+  };
+
+  return (
+    <CountryCard
+      country={countryData}
+      onPress={onOpen}
+      trailingAction={
+        <View style={styles.rowActions}>
+          {hasJournal ? (
+            <View accessible accessibilityLabel="Travel journal saved">
+              <Feather color={colors.primary} name="book-open" size={18} />
+            </View>
+          ) : null}
+          {userId !== null ? (
+            <FavoriteToggleButton
+              country={country}
+              hasJournal={hasJournal}
+              userId={userId}
+            />
+          ) : null}
+        </View>
+      }
+    />
+  );
+}
 
 export function FavouritesScreen({ navigation }: Props) {
   const dispatch = useAppDispatch();
@@ -20,6 +66,7 @@ export function FavouritesScreen({ navigation }: Props) {
   const countries = useAppSelector(selectFavoriteCountries);
   const count = useAppSelector(selectFavoriteCount);
   const { error, status } = useAppSelector((state) => state.favourites);
+  const journal = useAppSelector((state) => state.journal);
 
   const retryStorage = () => {
     if (!user) {
@@ -30,6 +77,18 @@ export function FavouritesScreen({ navigation }: Props) {
       void dispatch(hydrateFavourites(user.id));
     } else {
       void dispatch(persistFavourites(user.id));
+    }
+  };
+
+  const retryJournal = () => {
+    if (!user) {
+      return;
+    }
+
+    if (journal.status === 'error') {
+      void dispatch(hydrateJournal(user.id));
+    } else {
+      void dispatch(retryJournalStorage(user.id));
     }
   };
 
@@ -70,31 +129,26 @@ export function FavouritesScreen({ navigation }: Props) {
             {status === 'ready' && error && user ? (
               <FavoriteStorageNotice error={error} onRetry={retryStorage} status={status} />
             ) : null}
+            {journal.error && user ? (
+              <JournalStorageNotice
+                error={journal.error}
+                onRetry={retryJournal}
+                status={journal.status}
+              />
+            ) : null}
           </View>
         }
         renderItem={({ item }) => {
-          const country: Country = {
-            name: item.name,
-            alpha3Code: item.countryId,
-            capital: item.capital,
-            region: item.region,
-            flags: item.flagUrl ? { png: item.flagUrl } : null,
-          };
-
           return (
-            <CountryCard
-              country={country}
-              onPress={() =>
+            <FavoriteCountryRow
+              country={item}
+              onOpen={() =>
                 navigation.navigate('Discover', {
                   screen: 'CountryDetails',
                   params: { countryId: item.countryId },
                 })
               }
-              trailingAction={
-                user ? (
-                  <FavoriteToggleButton country={item} userId={user.id} />
-                ) : null
-              }
+              userId={user?.id ?? null}
             />
           );
         }}
@@ -140,5 +194,10 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: spacing.md,
+  },
+  rowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
 });
