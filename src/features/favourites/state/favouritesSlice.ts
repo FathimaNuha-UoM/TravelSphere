@@ -100,7 +100,9 @@ const favouritesSlice = createSlice({
         (savedCountry) => savedCountry.countryId === country.countryId,
       );
       if (existingIndex >= 0) {
-        state.countries.splice(existingIndex, 1);
+        state.countries = state.countries.filter(
+          (savedCountry) => savedCountry.countryId !== country.countryId,
+        );
       } else {
         state.countries.unshift(country);
       }
@@ -152,5 +154,5 @@ const favouritesSlice = createSlice({
   },
 });
 
-export const { clearFavourites } = favouritesSlice.actions;
+export const { clearFavourites, toggleCountry } = favouritesSlice.actions;
 export default favouritesSlice.reducer;

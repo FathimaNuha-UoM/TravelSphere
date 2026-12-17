@@ -23,19 +23,10 @@ import { JournalStorageNotice } from '../../journal/components/JournalStorageNot
 import { hydrateJournal, retryJournalStorage } from '../../journal/state/journalSlice';
 import { CountryCard } from '../components/CountryCard';
 import { getCountriesErrorMessage, useGetCountriesQuery } from '../api/countriesApi';
+import { filterCountries, regionFilters, type RegionFilter } from '../utils/countryFilters';
 import type { Country } from '../types';
 
 type Props = NativeStackScreenProps<DiscoverStackParamList, 'DiscoverHome'>;
-type RegionFilter = 'All' | 'Asia' | 'Europe' | 'Africa' | 'Americas' | 'Oceania';
-
-const regionFilters: RegionFilter[] = [
-  'All',
-  'Asia',
-  'Europe',
-  'Africa',
-  'Americas',
-  'Oceania',
-];
 
 export function DiscoverScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
@@ -50,25 +41,13 @@ export function DiscoverScreen({ navigation }: Props) {
   const [search, setSearch] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<RegionFilter>('All');
   const columns = width >= 720 ? 2 : 1;
-  const normalizedSearch = search.trim().toLocaleLowerCase();
   const errorMessage = error ? getCountriesErrorMessage(error) : null;
   const displayName =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.username || 'traveller';
 
   const visibleCountries = useMemo(() => {
-    return [...(countries ?? [])]
-      .sort((left, right) =>
-        (left.name ?? '').localeCompare(right.name ?? '', undefined, {
-          sensitivity: 'base',
-        }),
-      )
-      .filter((country) => {
-        const matchesRegion =
-          selectedRegion === 'All' || country.region === selectedRegion;
-        const searchableText = `${country.name ?? ''} ${country.capital ?? ''}`.toLocaleLowerCase();
-        return matchesRegion && searchableText.includes(normalizedSearch);
-      });
-  }, [countries, normalizedSearch, selectedRegion]);
+    return filterCountries(countries ?? [], search, selectedRegion);
+  }, [countries, search, selectedRegion]);
 
   const openCountry = useCallback(
     (country: Country) => {

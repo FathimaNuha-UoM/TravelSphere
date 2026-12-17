@@ -1,6 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
-import type { FetchBaseQueryError } from '@reduxjs/toolkit/query';
 import { authApi } from '../api/authApi';
+import { getAuthErrorMessage } from '../errors';
 import {
   clearAuthTokens,
   readAuthTokens,
@@ -27,27 +27,6 @@ const initialState: AuthState = {
   isLoading: true,
   error: null,
 };
-
-function getErrorMessage(error: unknown): string {
-  if (typeof error === 'object' && error !== null && 'data' in error) {
-    const apiError = error as FetchBaseQueryError;
-    if ('data' in apiError && typeof apiError.data === 'object' && apiError.data !== null) {
-      const data = apiError.data as { message?: unknown; error?: unknown };
-      if (typeof data.message === 'string') {
-        return data.message;
-      }
-      if (typeof data.error === 'string') {
-        return data.error;
-      }
-    }
-  }
-
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-
-  return 'Something went wrong. Please try again.';
-}
 
 function isUnauthorized(error: unknown): boolean {
   return (
@@ -87,7 +66,7 @@ export const restoreSession = createAsyncThunk<
     if (isUnauthorized(error)) {
       await clearAuthTokens();
     }
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getAuthErrorMessage(error));
   }
 });
 
@@ -105,7 +84,7 @@ export const loginUser = createAsyncThunk<
     await saveAuthTokens(tokens);
     return user;
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getAuthErrorMessage(error));
   }
 });
 
@@ -119,7 +98,7 @@ export const registerUser = createAsyncThunk<
       authApi.endpoints.register.initiate(toCreateUserRequest(input), { track: false }),
     ).unwrap();
   } catch (error) {
-    return rejectWithValue(getErrorMessage(error));
+    return rejectWithValue(getAuthErrorMessage(error));
   }
 });
 
@@ -129,7 +108,7 @@ export const logoutUser = createAsyncThunk<void, void, { rejectValue: string }>(
     try {
       await clearAuthTokens();
     } catch (error) {
-      return rejectWithValue(getErrorMessage(error));
+      return rejectWithValue(getAuthErrorMessage(error));
     }
   },
 );
