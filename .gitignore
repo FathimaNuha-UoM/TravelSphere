@@ -3,6 +3,11 @@
 # dependencies
 node_modules/
 
+# local environment and credentials
+.env
+.env.*
+!.env.example
+
 # Expo
 .expo/
 dist/
@@ -13,8 +18,10 @@ expo-env.d.ts
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
 *.p8
 *.p12
+*.pfx
 *.key
 *.mobileprovision
 
@@ -25,6 +32,7 @@ expo-env.d.ts
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
 
 # macOS
 .DS_Store
@@ -35,6 +43,9 @@ yarn-error.*
 
 # typescript
 *.tsbuildinfo
+
+# test and local validation output
+coverage/
 
 # generated native folders
 /ios
