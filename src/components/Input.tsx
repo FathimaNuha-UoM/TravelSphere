@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ComponentProps } from 'react';
 import {
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -17,6 +18,9 @@ interface InputProps extends Omit<TextInputProps, 'style'> {
   label: string;
   error?: string;
   leadingIcon?: IconName;
+  trailingIcon?: IconName;
+  onTrailingIconPress?: () => void;
+  trailingIconLabel?: string;
   containerStyle?: StyleProp<ViewStyle>;
 }
 
@@ -24,6 +28,9 @@ export function Input({
   label,
   error,
   leadingIcon,
+  trailingIcon,
+  onTrailingIconPress,
+  trailingIconLabel,
   containerStyle,
   accessibilityLabel,
   ...textInputProps
@@ -41,6 +48,17 @@ export function Input({
           placeholderTextColor={colors.mutedText}
           style={[styles.input, textInputProps.multiline && styles.multiline]}
         />
+        {trailingIcon && onTrailingIconPress ? (
+          <Pressable
+            accessibilityLabel={trailingIconLabel}
+            accessibilityRole="button"
+            hitSlop={4}
+            onPress={onTrailingIconPress}
+            style={({ pressed }) => [styles.trailingAction, pressed && styles.pressed]}
+          >
+            <Feather color={colors.mutedText} name={trailingIcon} size={18} />
+          </Pressable>
+        ) : null}
       </View>
       {error ? (
         <Text accessibilityRole="alert" style={styles.error}>
@@ -84,6 +102,15 @@ const styles = StyleSheet.create({
   multiline: {
     minHeight: 100,
     textAlignVertical: 'top',
+  },
+  trailingAction: {
+    width: 48,
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: {
+    opacity: 0.65,
   },
   error: {
     color: colors.danger,
