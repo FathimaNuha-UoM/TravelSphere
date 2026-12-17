@@ -3,7 +3,8 @@ import type { RootState } from '../../auth/state/store';
 import { deleteJournalPhoto, copyJournalPhoto } from '../services/journalImageStorage';
 import type { PickedJournalPhoto } from '../services/journalImagePicker';
 import { readJournalData, writeJournalData } from '../services/journalStorage';
-import { JOURNAL_NOTE_LIMIT, type JournalEntry, type JournalStorageData } from '../types';
+import type { JournalEntry, JournalStorageData } from '../types';
+import { validateJournalContent } from '../validation';
 
 export type JournalStatus = 'idle' | 'loading' | 'ready' | 'error';
 
@@ -121,14 +122,11 @@ export const saveJournalEntry = createAsyncThunk<
     }
 
     const trimmedNote = note.trim();
-    if (trimmedNote.length > JOURNAL_NOTE_LIMIT) {
-      return rejectWithValue(`Notes must be ${JOURNAL_NOTE_LIMIT} characters or fewer.`);
-    }
-
     const currentEntry = journal.entries.find((entry) => entry.countryId === countryId);
     const willHavePhoto = Boolean(photo || (!removePhoto && currentEntry?.photoUri));
-    if (!trimmedNote && !willHavePhoto) {
-      return rejectWithValue('Add a note or photo before saving your travel journal.');
+    const contentError = validateJournalContent(trimmedNote, willHavePhoto);
+    if (contentError) {
+      return rejectWithValue(contentError);
     }
 
     let newPhotoUri: string | null = null;

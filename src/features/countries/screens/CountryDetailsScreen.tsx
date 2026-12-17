@@ -23,6 +23,7 @@ import { hydrateJournal, retryJournalStorage } from '../../journal/state/journal
 import { selectJournalEntryByCountryId } from '../../journal/state/selectors';
 import { CountryInfoCard } from '../components/CountryInfoCard';
 import { getCountriesErrorMessage, useGetCountryByCodeQuery } from '../api/countriesApi';
+import { hasCountryInformation } from '../utils/countryInformation';
 import type { CountryCurrency, CountryLanguage } from '../types';
 
 type Props = NativeStackScreenProps<DiscoverStackParamList, 'CountryDetails'>;
@@ -93,20 +94,7 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
   const countryName = country?.name?.trim() || 'Country name unavailable';
   const favoriteCountry = country ? toFavoriteCountry(country, countryId) : null;
   const errorMessage = error ? getCountriesErrorMessage(error) : null;
-  const hasCountryInfo = Boolean(
-    country &&
-      (country.name ||
-        country.alpha3Code ||
-        country.capital ||
-        country.region ||
-        country.subregion ||
-        country.population != null ||
-        country.area != null ||
-        country.flags?.png ||
-        country.flags?.svg ||
-        country.currencies?.length ||
-        country.languages?.length),
-  );
+  const hasCountryInfo = hasCountryInformation(country);
   const cardWidth =
     width >= 720 ? (width - spacing.lg * 2 - spacing.md) / 2 : width - spacing.lg * 2;
   const flagHeight = Math.min(Math.max(width * 0.42, 150), 250);
