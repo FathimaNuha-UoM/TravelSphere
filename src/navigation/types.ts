@@ -8,7 +8,7 @@ export type AuthStackParamList = {
 export type DiscoverStackParamList = {
   DiscoverHome: undefined;
   CountryDetails: { countryId: string };
-  PersonalNotesPhotos: { countryId: string };
+  TravelJournal: { countryId: string };
 };
 
 export type MainTabParamList = {

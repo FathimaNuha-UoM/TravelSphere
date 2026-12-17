@@ -23,7 +23,15 @@
     },
     "plugins": [
       "expo-font",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "TravelSphere uses your camera to add photos to your travel journal.",
+          "microphonePermission": false,
+          "photosPermission": "TravelSphere uses your photo library to add images to your travel journal."
+        }
+      ]
     ]
   }
 }

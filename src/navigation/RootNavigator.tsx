@@ -12,6 +12,7 @@ import {
   clearFavourites,
   hydrateFavourites,
 } from '../features/favourites/state/favouritesSlice';
+import { clearJournal, hydrateJournal } from '../features/journal/state/journalSlice';
 import { colors } from '../theme';
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
@@ -37,6 +38,7 @@ export function RootNavigator() {
   const { status, user } = useAppSelector((state) => state.auth);
   const userId = user?.id;
   const favourites = useAppSelector((state) => state.favourites);
+  const journal = useAppSelector((state) => state.journal);
 
   useEffect(() => {
     void dispatch(restoreSession());
@@ -45,8 +47,10 @@ export function RootNavigator() {
   useEffect(() => {
     if (status === 'authenticated' && userId !== undefined) {
       void dispatch(hydrateFavourites(userId));
+      void dispatch(hydrateJournal(userId));
     } else {
       dispatch(clearFavourites());
+      dispatch(clearJournal());
     }
   }, [dispatch, status, userId]);
 
@@ -63,11 +67,14 @@ export function RootNavigator() {
   if (
     isAuthenticated &&
     user &&
-    (favourites.userId !== user.id || favourites.status === 'loading')
+    (favourites.userId !== user.id ||
+      favourites.status === 'loading' ||
+      journal.userId !== user.id ||
+      journal.status === 'loading')
   ) {
     return (
       <Screen>
-        <LoadingState message="Restoring your saved favourites..." />
+        <LoadingState message="Restoring your favourites and journal..." />
       </Screen>
     );
   }

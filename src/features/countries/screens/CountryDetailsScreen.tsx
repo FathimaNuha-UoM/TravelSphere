@@ -17,6 +17,10 @@ import { FavoriteToggleButton } from '../../favourites/components/FavoriteToggle
 import { hydrateFavourites, persistFavourites } from '../../favourites/state/favouritesSlice';
 import { selectIsCountryFavorite } from '../../favourites/state/selectors';
 import { toFavoriteCountry } from '../../favourites/utils/countrySummary';
+import { JournalPhotoPreview } from '../../journal/components/JournalPhotoPreview';
+import { JournalStorageNotice } from '../../journal/components/JournalStorageNotice';
+import { hydrateJournal, retryJournalStorage } from '../../journal/state/journalSlice';
+import { selectJournalEntryByCountryId } from '../../journal/state/selectors';
 import { CountryInfoCard } from '../components/CountryInfoCard';
 import { getCountriesErrorMessage, useGetCountryByCodeQuery } from '../api/countriesApi';
 import type { CountryCurrency, CountryLanguage } from '../types';
@@ -76,6 +80,10 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
   const isFavorite = useAppSelector((state) =>
     selectIsCountryFavorite(state, countryId),
   );
+  const journal = useAppSelector((state) => state.journal);
+  const journalEntry = useAppSelector((state) =>
+    selectJournalEntryByCountryId(state, countryId),
+  );
   const [failedFlagUrl, setFailedFlagUrl] = useState<string | null>(null);
   const { data: country, error, isFetching, isLoading, refetch } =
     useGetCountryByCodeQuery(countryId);
@@ -102,6 +110,17 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
   const cardWidth =
     width >= 720 ? (width - spacing.lg * 2 - spacing.md) / 2 : width - spacing.lg * 2;
   const flagHeight = Math.min(Math.max(width * 0.42, 150), 250);
+  const retryJournal = () => {
+    if (!user) {
+      return;
+    }
+
+    if (journal.status === 'error') {
+      void dispatch(hydrateJournal(user.id));
+    } else {
+      void dispatch(retryJournalStorage(user.id));
+    }
+  };
 
   return (
     <Screen scrollable contentContainerStyle={styles.content}>
@@ -180,7 +199,11 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
             <Text style={styles.countryCode}>Country code · {country.alpha3Code || countryId}</Text>
             <View style={styles.actionGroup}>
               {favoriteCountry && user ? (
-                <FavoriteToggleButton country={favoriteCountry} userId={user.id} />
+                <FavoriteToggleButton
+                  country={favoriteCountry}
+                  hasJournal={Boolean(journalEntry)}
+                  userId={user.id}
+                />
               ) : null}
               <Text style={styles.helperText}>
                 {isFavorite ? 'Saved to your favourites' : 'Add to your favourites'}
@@ -246,17 +269,57 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
           <Card style={styles.notesCard}>
             <View style={styles.notesHeading}>
               <View style={styles.notesIcon}>
-                <Feather color={colors.primary} name="image" size={20} />
+                <Feather color={colors.primary} name="book-open" size={20} />
               </View>
               <View style={styles.notesTitleContainer}>
-                <Text style={styles.notesTitle}>Personal Notes & Photos</Text>
-                <Text style={styles.phaseLabel}>COMING IN PHASE 8</Text>
+                <Text style={styles.notesTitle}>Travel Journal</Text>
+                <Text style={styles.phaseLabel}>YOUR PERSONAL MEMORIES</Text>
               </View>
             </View>
-            <Text style={styles.mutedText}>
-              This feature is not implemented yet. You’ll be able to save your own notes and
-              travel photos here in a later phase.
-            </Text>
+            {!isFavorite ? (
+              <Text style={styles.mutedText}>
+                Add this country to your favourites to create a Travel Journal.
+              </Text>
+            ) : journal.status === 'loading' ? (
+              <LoadingState message="Loading your travel journal..." />
+            ) : journal.status === 'error' && journal.error ? (
+              <JournalStorageNotice
+                error={journal.error}
+                onRetry={retryJournal}
+                status={journal.status}
+              />
+            ) : (
+              <>
+                {journal.status === 'ready' && journal.error ? (
+                  <JournalStorageNotice
+                    error={journal.error}
+                    onRetry={retryJournal}
+                    status={journal.status}
+                  />
+                ) : null}
+                {journalEntry?.note ? (
+                  <Text style={styles.journalNote}>{journalEntry.note}</Text>
+                ) : null}
+                {journalEntry?.photoUri ? (
+                  <JournalPhotoPreview
+                    style={styles.journalPhoto}
+                    uri={journalEntry.photoUri}
+                  />
+                ) : null}
+                {!journalEntry ? (
+                  <Text style={styles.mutedText}>
+                    Save a note or photo to remember this place.
+                  </Text>
+                ) : null}
+              </>
+            )}
+            <Button
+              disabled={!isFavorite || journal.status !== 'ready'}
+              icon={journalEntry ? 'edit-3' : 'book-open'}
+              onPress={() => navigation.navigate('TravelJournal', { countryId })}
+              title={journalEntry ? 'Edit Travel Journal' : 'Add Travel Journal'}
+              variant="outline"
+            />
           </Card>
         </View>
       )}
@@ -344,6 +407,15 @@ const styles = StyleSheet.create({
   },
   notesCard: {
     gap: spacing.md,
+  },
+  journalNote: {
+    color: colors.secondary,
+    fontSize: typography.fontSize.md,
+    lineHeight: typography.lineHeight.normal,
+  },
+  journalPhoto: {
+    width: '100%',
+    minHeight: 180,
   },
   notesHeading: {
     flexDirection: 'row',
