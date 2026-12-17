@@ -19,7 +19,7 @@ import { CountryCard } from '../components/CountryCard';
 import { getCountriesErrorMessage, useGetCountriesQuery } from '../api/countriesApi';
 import type { Country } from '../types';
 
-type Props = NativeStackScreenProps<DiscoverStackParamList, 'Discover'>;
+type Props = NativeStackScreenProps<DiscoverStackParamList, 'DiscoverHome'>;
 type RegionFilter = 'All' | 'Asia' | 'Europe' | 'Africa' | 'Americas' | 'Oceania';
 
 const regionFilters: RegionFilter[] = [

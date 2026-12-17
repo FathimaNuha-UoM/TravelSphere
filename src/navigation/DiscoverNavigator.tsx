@@ -1,5 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { CountryDetailsScreen } from '../features/discover/screens/CountryDetailsScreen';
+import { CountryDetailsScreen } from '../features/countries/screens/CountryDetailsScreen';
 import { DiscoverScreen } from '../features/countries/screens/DiscoverScreen';
 import { PersonalNotesPhotosScreen } from '../features/discover/screens/PersonalNotesPhotosScreen';
 import { colors, typography } from '../theme';
@@ -10,7 +10,7 @@ const Stack = createNativeStackNavigator<DiscoverStackParamList>();
 export function DiscoverNavigator() {
   return (
     <Stack.Navigator
-      initialRouteName="Discover"
+      initialRouteName="DiscoverHome"
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.secondary,
@@ -20,13 +20,13 @@ export function DiscoverNavigator() {
     >
       <Stack.Screen
         component={DiscoverScreen}
-        name="Discover"
+        name="DiscoverHome"
         options={{ title: 'Discover' }}
       />
       <Stack.Screen
         component={CountryDetailsScreen}
         name="CountryDetails"
-        options={{ title: 'Country details' }}
+        options={{ headerShown: false }}
       />
       <Stack.Screen
         component={PersonalNotesPhotosScreen}

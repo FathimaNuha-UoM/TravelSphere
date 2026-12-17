@@ -1,5 +1,5 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
-import type { CountriesResponse } from '../types';
+import type { CountriesResponse, Country } from '../types';
 
 export const countriesApi = createApi({
   reducerPath: 'countriesApi',
@@ -13,10 +13,19 @@ export const countriesApi = createApi({
         },
       }),
     }),
+    getCountryByCode: builder.query<Country, string>({
+      query: (countryId) => ({
+        url: `/alpha/${encodeURIComponent(countryId)}`,
+        params: {
+          fields:
+            'name,alpha3Code,capital,region,subregion,population,area,currencies,languages,flags',
+        },
+      }),
+    }),
   }),
 });
 
-export const { useGetCountriesQuery } = countriesApi;
+export const { useGetCountriesQuery, useGetCountryByCodeQuery } = countriesApi;
 
 export function getCountriesErrorMessage(error: unknown): string {
   if (typeof error === 'object' && error !== null) {
