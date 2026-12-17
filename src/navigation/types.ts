@@ -6,7 +6,7 @@ export type AuthStackParamList = {
 };
 
 export type DiscoverStackParamList = {
-  Discover: undefined;
+  DiscoverHome: undefined;
   CountryDetails: { countryId: string };
   PersonalNotesPhotos: { countryId: string };
 };
