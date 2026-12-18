@@ -29,7 +29,8 @@ function isFavoriteCountry(value: unknown): value is FavoriteCountry {
     isOptionalString(country.name) &&
     isOptionalString(country.capital) &&
     isOptionalString(country.region) &&
-    isOptionalString(country.flagUrl)
+    isOptionalString(country.flagUrl) &&
+    (!('flagSvgUrl' in country) || isOptionalString(country.flagSvgUrl))
   );
 }
 

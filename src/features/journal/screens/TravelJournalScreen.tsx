@@ -1,5 +1,5 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   KeyboardAvoidingView,
@@ -10,7 +10,9 @@ import {
 } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, Input, LoadingState, Screen } from '../../../components';
 import { useAppDispatch, useAppSelector } from '../../auth/state/hooks';
-import { colors, spacing, typography } from '../../../theme';
+import { spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
 import type { DiscoverStackParamList } from '../../../navigation/types';
 import { JournalPhotoPreview } from '../components/JournalPhotoPreview';
 import { JournalStorageNotice } from '../components/JournalStorageNotice';
@@ -26,6 +28,107 @@ import { pickJournalPhoto, type PickedJournalPhoto } from '../services/journalIm
 import { JOURNAL_NOTE_LIMIT, type JournalEntry } from '../types';
 
 type Props = NativeStackScreenProps<DiscoverStackParamList, 'TravelJournal'>;
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    keyboardAvoiding: {
+      flex: 1,
+    },
+    screenFrame: {
+      flex: 1,
+    },
+    content: {
+      flexGrow: 1,
+      paddingBottom: spacing['2xl'],
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      marginBottom: spacing.sm,
+      paddingHorizontal: spacing.sm,
+    },
+    heading: {
+      gap: spacing.xs,
+    },
+    eyebrow: {
+      color: colors.primaryText,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 0.8,
+    },
+    title: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.title,
+      fontWeight: typography.fontWeight.bold,
+    },
+    subtitle: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+    },
+    editorCard: {
+      gap: spacing.md,
+    },
+    noteInput: {
+      minHeight: 176,
+    },
+    counter: {
+      alignSelf: 'flex-end',
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+    },
+    photoSection: {
+      gap: spacing.sm,
+    },
+    photoPreview: {
+      width: '100%',
+      minHeight: 220,
+    },
+    photoActions: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: spacing.sm,
+    },
+    photoButton: {
+      flexGrow: 1,
+    },
+    hint: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+      lineHeight: typography.lineHeight.normal,
+    },
+    updatedAt: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+    },
+    snackbar: {
+      position: 'absolute',
+      left: spacing.lg,
+      right: spacing.lg,
+      bottom: spacing.lg,
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.md,
+      borderRadius: 14,
+      backgroundColor: colors.secondarySurface,
+      shadowColor: colors.shadow,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.18,
+      shadowRadius: 10,
+      elevation: 5,
+    },
+    snackbarText: {
+      color: colors.onSecondarySurface,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.semibold,
+      textAlign: 'center',
+    },
+  });
+}
+
+function formatUpdatedDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  const day = `${date.getDate()}`.padStart(2, '0');
+  const month = `${date.getMonth() + 1}`.padStart(2, '0');
+  return `Updated ${day}/${month}/${date.getFullYear()}`;
+}
 
 export function TravelJournalScreen({ navigation, route }: Props) {
   const { countryId } = route.params;
@@ -46,7 +149,6 @@ export function TravelJournalScreen({ navigation, route }: Props) {
       isFavorite={isFavorite}
       journalError={journalError}
       journalStatus={journalStatus}
-      key={`${countryId}:${entry?.updatedAt ?? 'new'}`}
       navigation={navigation}
       userId={userId}
     />
@@ -72,17 +174,73 @@ function TravelJournalEditor({
   navigation,
   userId,
 }: TravelJournalEditorProps) {
+  const { styles } = useAppTheme(createStyles);
   const dispatch = useAppDispatch();
   const [note, setNote] = useState(entry?.note ?? '');
+  const [lastEntry, setLastEntry] = useState(entry);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => ({
+    note: entry?.note ?? '',
+    photoPath: entry?.photoUri ?? null,
+  }));
+  const [hasSavedJournal, setHasSavedJournal] = useState(Boolean(entry));
+  const [savedUpdatedAt, setSavedUpdatedAt] = useState<number | null>(
+    entry?.updatedAt ?? null,
+  );
   const [selectedPhoto, setSelectedPhoto] = useState<PickedJournalPhoto | null>(null);
   const [photoRemoved, setPhotoRemoved] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
   const [isPickingPhoto, setIsPickingPhoto] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [snackbarMessage, setSnackbarMessage] = useState<string | null>(null);
+  const snackbarTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const savedPhotoUri = entry?.photoUri ?? null;
   const previewUri = selectedPhoto?.uri ?? (photoRemoved ? null : savedPhotoUri);
   const hasPhoto = previewUri !== null;
+  const isDirty = note !== savedSnapshot.note || previewUri !== savedSnapshot.photoPath;
+  const updatedAt = hasSavedJournal
+    ? savedUpdatedAt ?? entry?.updatedAt ?? null
+    : null;
+
+  if (entry !== lastEntry) {
+    setLastEntry(entry);
+    if (entry) {
+      const snapshot = { note: entry.note, photoPath: entry.photoUri };
+      setNote(snapshot.note);
+      setSavedSnapshot(snapshot);
+      setHasSavedJournal(true);
+      setSavedUpdatedAt(entry.updatedAt);
+      setSelectedPhoto(null);
+      setPhotoRemoved(false);
+    } else if (lastEntry) {
+      setNote('');
+      setSavedSnapshot({ note: '', photoPath: null });
+      setHasSavedJournal(false);
+      setSavedUpdatedAt(null);
+      setSelectedPhoto(null);
+      setPhotoRemoved(false);
+    }
+  }
+
+  useEffect(
+    () => () => {
+      if (snackbarTimeout.current) {
+        clearTimeout(snackbarTimeout.current);
+      }
+    },
+    [],
+  );
+
+  const showSnackbar = (message: string) => {
+    if (snackbarTimeout.current) {
+      clearTimeout(snackbarTimeout.current);
+    }
+    setSnackbarMessage(message);
+    snackbarTimeout.current = setTimeout(() => {
+      setSnackbarMessage(null);
+      snackbarTimeout.current = null;
+    }, 2_000);
+  };
 
   const retryStorage = () => {
     if (userId === null) {
@@ -115,13 +273,26 @@ function TravelJournalEditor({
   };
 
   const handleSave = async () => {
-    if (userId === null) {
+    if (userId === null || !isDirty) {
       return;
     }
 
+    setActionError(null);
     setIsSaving(true);
     try {
-      await dispatch(
+      if (!note.trim() && !hasPhoto && hasSavedJournal) {
+        await dispatch(deleteJournalEntry({ userId, countryId })).unwrap();
+        setNote('');
+        setSavedSnapshot({ note: '', photoPath: null });
+        setHasSavedJournal(false);
+        setSavedUpdatedAt(null);
+        setSelectedPhoto(null);
+        setPhotoRemoved(false);
+        showSnackbar('Travel Journal deleted');
+        return;
+      }
+
+      const result = await dispatch(
         saveJournalEntry({
           userId,
           countryId,
@@ -130,8 +301,26 @@ function TravelJournalEditor({
           removePhoto: photoRemoved,
         }),
       ).unwrap();
-      setIsEditing(false);
-    } catch {
+      if (!result.entry) {
+        throw new Error('The saved travel journal could not be refreshed.');
+      }
+
+      const snapshot = {
+        note: result.entry.note,
+        photoPath: result.entry.photoUri,
+      };
+      setNote(snapshot.note);
+      setSavedSnapshot(snapshot);
+      setHasSavedJournal(true);
+      setSavedUpdatedAt(result.entry.updatedAt);
+      setSelectedPhoto(null);
+      setPhotoRemoved(false);
+      setPhotoError(null);
+      showSnackbar('Travel Journal saved');
+    } catch (error) {
+      if (error instanceof Error) {
+        setActionError(error.message);
+      }
       // The rejected thunk updates journal.error, which is displayed below.
     } finally {
       setIsSaving(false);
@@ -143,11 +332,25 @@ function TravelJournalEditor({
       return;
     }
 
+    setActionError(null);
+    setIsSaving(true);
     try {
       await dispatch(deleteJournalEntry({ userId, countryId })).unwrap();
-      navigation.goBack();
-    } catch {
+      setNote('');
+      setSavedSnapshot({ note: '', photoPath: null });
+      setHasSavedJournal(false);
+      setSavedUpdatedAt(null);
+      setSelectedPhoto(null);
+      setPhotoRemoved(false);
+      setPhotoError(null);
+      showSnackbar('Travel Journal deleted');
+    } catch (error) {
+      if (error instanceof Error) {
+        setActionError(error.message);
+      }
       // The rejected thunk updates journal.error, which is displayed below.
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -163,15 +366,27 @@ function TravelJournalEditor({
   };
 
   const cancelEditing = () => {
-    if (!entry) {
-      navigation.goBack();
-      return;
-    }
-    setNote(entry.note);
+    setNote(savedSnapshot.note);
     setSelectedPhoto(null);
     setPhotoRemoved(false);
     setPhotoError(null);
-    setIsEditing(false);
+    setActionError(null);
+  };
+
+  const handleBack = () => {
+    if (!isDirty) {
+      navigation.goBack();
+      return;
+    }
+
+    Alert.alert(
+      'Discard unsaved changes?',
+      'Your unsaved note or photo changes will be lost.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Discard', style: 'destructive', onPress: () => navigation.goBack() },
+      ],
+    );
   };
 
   return (
@@ -180,63 +395,72 @@ function TravelJournalEditor({
       keyboardVerticalOffset={Platform.OS === 'ios' ? 88 : 0}
       style={styles.keyboardAvoiding}
     >
-      <Screen
-        edges={['left', 'right', 'bottom']}
-        scrollable
-        contentContainerStyle={styles.content}
-        scrollViewProps={{ keyboardDismissMode: 'on-drag' }}
-      >
-        <Button
-          icon="arrow-left"
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          title="Back to country"
-          variant="ghost"
-        />
-
-        {!isFavorite ? (
-          <EmptyState
-            actionLabel="Back to country"
-            icon="heart"
-            message="Travel journals are available only for countries in your Favourites."
-            onAction={() => navigation.goBack()}
-            title="Add this country to Favourites first"
+      <View style={styles.screenFrame}>
+        <Screen
+          edges={['left', 'right', 'bottom']}
+          scrollable
+          contentContainerStyle={styles.content}
+          scrollViewProps={{ keyboardDismissMode: 'on-drag' }}
+        >
+          <Button
+            disabled={isSaving}
+            icon="arrow-left"
+            onPress={handleBack}
+            style={styles.backButton}
+            title="Back to country"
+            variant="ghost"
           />
-        ) : journalStatus === 'loading' ? (
-          <LoadingState message="Loading your travel journal..." />
-        ) : journalStatus === 'error' ? (
-          <ErrorState
-            actionLabel="Retry"
-            message={journalError ?? 'Could not load your travel journal.'}
-            onAction={retryStorage}
-            title="Travel journal unavailable"
-          />
-        ) : (
-          <>
-            <View style={styles.heading}>
-              <Text style={styles.eyebrow}>YOUR TRAVEL JOURNAL</Text>
-              <Text style={styles.title}>
-                {entry ? 'Your memories' : 'Start a travel journal'}
-              </Text>
-              <Text style={styles.subtitle}>Country code · {countryId}</Text>
-            </View>
 
-            {journalError ? (
-              <JournalStorageNotice
-                error={journalError}
-                onRetry={retryStorage}
-                status={journalStatus}
-              />
-            ) : null}
-            {photoError ? <ErrorState message={photoError} title="Could not open photos" /> : null}
+          {!isFavorite ? (
+            <EmptyState
+              actionLabel="Back to country"
+              icon="heart"
+              message="Travel journals are available only for countries in your Favourites."
+              onAction={() => navigation.goBack()}
+              title="Add this country to Favourites first"
+            />
+          ) : journalStatus === 'loading' ? (
+            <LoadingState message="Loading your travel journal..." />
+          ) : journalStatus === 'error' ? (
+            <ErrorState
+              actionLabel="Retry"
+              message={journalError ?? 'Could not load your travel journal.'}
+              onAction={retryStorage}
+              title="Travel journal unavailable"
+            />
+          ) : (
+            <>
+              <View style={styles.heading}>
+                <Text style={styles.eyebrow}>YOUR TRAVEL JOURNAL</Text>
+                <Text style={styles.title}>
+                  {entry ? 'Your memories' : 'Start a travel journal'}
+                </Text>
+                <Text style={styles.subtitle}>Country code · {countryId}</Text>
+              </View>
 
-            {isEditing ? (
+              {journalError ? (
+                <JournalStorageNotice
+                  error={journalError}
+                  onRetry={retryStorage}
+                  status={journalStatus}
+                />
+              ) : null}
+              {photoError ? (
+                <ErrorState message={photoError} title="Could not open photos" />
+              ) : null}
+              {actionError ? (
+                <ErrorState message={actionError} title="Could not update your journal" />
+              ) : null}
+
               <Card style={styles.editorCard}>
                 <Input
                   accessibilityLabel="Personal travel note"
-                  label="Your note"
+                  editable={!isSaving}
+                  inputStyle={styles.noteInput}
+                  label="Your personal note"
                   maxLength={JOURNAL_NOTE_LIMIT}
                   multiline
+                  numberOfLines={6}
                   onChangeText={setNote}
                   placeholder="What would you like to remember about this place?"
                   textAlignVertical="top"
@@ -254,6 +478,7 @@ function TravelJournalEditor({
                       uri={previewUri}
                     />
                     <Button
+                      disabled={isSaving}
                       icon="trash-2"
                       onPress={() => {
                         setSelectedPhoto(null);
@@ -266,7 +491,7 @@ function TravelJournalEditor({
                 ) : null}
                 <View style={styles.photoActions}>
                   <Button
-                    disabled={isPickingPhoto}
+                    disabled={isPickingPhoto || isSaving}
                     icon="camera"
                     loading={isPickingPhoto}
                     onPress={() => void choosePhoto('camera')}
@@ -275,7 +500,7 @@ function TravelJournalEditor({
                     variant="outline"
                   />
                   <Button
-                    disabled={isPickingPhoto}
+                    disabled={isPickingPhoto || isSaving}
                     icon="image"
                     onPress={() => void choosePhoto('gallery')}
                     style={styles.photoButton}
@@ -288,133 +513,47 @@ function TravelJournalEditor({
                   Save a note, a photo, or both. Your journal is private to your account on this
                   device.
                 </Text>
-                <Button
-                  disabled={!note.trim() && !hasPhoto}
-                  icon="save"
-                  loading={isSaving}
-                  onPress={() => void handleSave()}
-                  title="Save Travel Journal"
-                />
-                {entry ? (
+                {updatedAt !== null ? (
+                  <Text style={styles.updatedAt}>{formatUpdatedDate(updatedAt)}</Text>
+                ) : null}
+                {isDirty ? (
                   <Button
                     disabled={isSaving}
-                    onPress={cancelEditing}
-                    title="Cancel"
+                    icon="save"
+                    loading={isSaving}
+                    onPress={() => void handleSave()}
+                    title={hasSavedJournal ? 'Update Travel Journal' : 'Save Travel Journal'}
+                  />
+                ) : hasSavedJournal ? (
+                  <Button disabled icon="save" title="Save Travel Journal" variant="secondary" />
+                ) : null}
+                {hasSavedJournal ? (
+                  <Button
+                    disabled={isSaving}
+                    icon="trash-2"
+                    onPress={confirmDelete}
+                    title="Delete Travel Journal"
                     variant="ghost"
                   />
                 ) : null}
-              </Card>
-            ) : entry ? (
-              <Card style={styles.entryCard}>
-                {entry.note ? <Text style={styles.note}>{entry.note}</Text> : null}
-                {entry.photoUri ? (
-                  <JournalPhotoPreview
-                    key={entry.photoUri}
-                    style={styles.photoPreview}
-                    uri={entry.photoUri}
+                {isDirty ? (
+                  <Button
+                    disabled={isSaving}
+                    onPress={cancelEditing}
+                    title="Discard unsaved changes"
+                    variant="outline"
                   />
                 ) : null}
-                <Text style={styles.updatedAt}>
-                  Updated {new Date(entry.updatedAt).toLocaleDateString()}
-                </Text>
-                <Button
-                  icon="edit-3"
-                  onPress={() => setIsEditing(true)}
-                  title="Edit Travel Journal"
-                  variant="outline"
-                />
-                <Button
-                  icon="trash-2"
-                  onPress={confirmDelete}
-                  title="Delete Travel Journal"
-                  variant="ghost"
-                />
               </Card>
-            ) : (
-              <EmptyState
-                actionLabel="Create your journal"
-                icon="book-open"
-                message="Keep a personal note or a photo from your travels here."
-                onAction={() => setIsEditing(true)}
-                title="No journal entry yet"
-              />
-            )}
-          </>
-        )}
-      </Screen>
+            </>
+          )}
+        </Screen>
+        {snackbarMessage ? (
+          <View accessibilityRole="alert" style={styles.snackbar}>
+            <Text style={styles.snackbarText}>{snackbarMessage}</Text>
+          </View>
+        ) : null}
+      </View>
     </KeyboardAvoidingView>
   );
 }
-
-const styles = StyleSheet.create({
-  keyboardAvoiding: {
-    flex: 1,
-  },
-  content: {
-    flexGrow: 1,
-    paddingBottom: spacing['2xl'],
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.sm,
-  },
-  heading: {
-    gap: spacing.xs,
-  },
-  eyebrow: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 0.8,
-  },
-  title: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-  },
-  subtitle: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-  },
-  editorCard: {
-    gap: spacing.md,
-  },
-  counter: {
-    alignSelf: 'flex-end',
-    color: colors.mutedText,
-    fontSize: typography.fontSize.xs,
-  },
-  photoSection: {
-    gap: spacing.sm,
-  },
-  photoPreview: {
-    width: '100%',
-    minHeight: 220,
-  },
-  photoActions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  photoButton: {
-    flexGrow: 1,
-  },
-  hint: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.normal,
-  },
-  entryCard: {
-    gap: spacing.md,
-  },
-  note: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.md,
-    lineHeight: typography.lineHeight.normal,
-  },
-  updatedAt: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.xs,
-  },
-});

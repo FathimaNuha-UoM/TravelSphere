@@ -1,7 +1,8 @@
 import {
   DefaultTheme,
+  DarkTheme,
   NavigationContainer,
-  type Theme,
+  type Theme as NavigationTheme,
 } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect } from 'react';
@@ -13,35 +14,27 @@ import {
   hydrateFavourites,
 } from '../features/favourites/state/favouritesSlice';
 import { clearJournal, hydrateJournal } from '../features/journal/state/journalSlice';
-import { colors } from '../theme';
+import { hydrateTheme } from '../theme/themeSlice';
+import { useThemeColors } from '../theme/hooks';
 import { AuthNavigator } from './AuthNavigator';
 import { MainTabNavigator } from './MainTabNavigator';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-const navigationTheme: Theme = {
-  ...DefaultTheme,
-  colors: {
-    ...DefaultTheme.colors,
-    primary: colors.primary,
-    background: colors.background,
-    card: colors.card,
-    text: colors.secondary,
-    border: colors.border,
-    notification: colors.accent,
-  },
-};
-
 export function RootNavigator() {
   const dispatch = useAppDispatch();
   const { status, user } = useAppSelector((state) => state.auth);
+  const themeStatus = useAppSelector((state) => state.theme.status);
+  const mode = useAppSelector((state) => state.theme.mode);
+  const colors = useThemeColors();
   const userId = user?.id;
   const favourites = useAppSelector((state) => state.favourites);
   const journal = useAppSelector((state) => state.journal);
 
   useEffect(() => {
     void dispatch(restoreSession());
+    void dispatch(hydrateTheme());
   }, [dispatch]);
 
   useEffect(() => {
@@ -54,7 +47,7 @@ export function RootNavigator() {
     }
   }, [dispatch, status, userId]);
 
-  if (status === 'restoring') {
+  if (status === 'restoring' || themeStatus === 'loading') {
     return (
       <Screen>
         <LoadingState message="Restoring your travel session..." />
@@ -63,6 +56,19 @@ export function RootNavigator() {
   }
 
   const isAuthenticated = status === 'authenticated' && user !== null;
+  const baseTheme: NavigationTheme = mode === 'dark' ? DarkTheme : DefaultTheme;
+  const navigationTheme: NavigationTheme = {
+    ...baseTheme,
+    colors: {
+      ...baseTheme.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.card,
+      text: colors.secondary,
+      border: colors.border,
+      notification: colors.accent,
+    },
+  };
 
   if (
     isAuthenticated &&

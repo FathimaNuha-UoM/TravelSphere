@@ -1,7 +1,9 @@
+import AntDesign from '@expo/vector-icons/AntDesign';
 import Feather from '@expo/vector-icons/Feather';
 import { Alert, Pressable, StyleSheet } from 'react-native';
 import { useAppDispatch, useAppSelector } from '../../auth/state/hooks';
-import { colors } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
 import { selectIsCountryFavorite } from '../state/selectors';
 import { toggleFavourite } from '../state/favouritesSlice';
 import type { FavoriteCountry } from '../types';
@@ -12,11 +14,29 @@ interface FavoriteToggleButtonProps {
   hasJournal?: boolean;
 }
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    button: {
+      width: 48,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 24,
+      backgroundColor: colors.subtle,
+    },
+    pressed: {
+      opacity: 0.75,
+      transform: [{ scale: 0.92 }],
+    },
+  });
+}
+
 export function FavoriteToggleButton({
   country,
   userId,
   hasJournal = false,
 }: FavoriteToggleButtonProps) {
+  const { colors, styles } = useAppTheme(createStyles);
   const dispatch = useAppDispatch();
   const isFavorite = useAppSelector((state) =>
     selectIsCountryFavorite(state, country.countryId),
@@ -57,26 +77,11 @@ export function FavoriteToggleButton({
       onPress={onPress}
       style={({ pressed }) => [styles.button, pressed && canToggle && styles.pressed]}
     >
-      <Feather
-        color={isFavorite ? colors.accent : colors.mutedText}
-        fill={isFavorite ? colors.accent : 'transparent'}
-        name="heart"
-        size={21}
-      />
+      {isFavorite ? (
+        <AntDesign color={colors.danger} name="heart" size={21} />
+      ) : (
+        <Feather color={colors.mutedText} name="heart" size={21} />
+      )}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    width: 48,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 24,
-    backgroundColor: colors.background,
-  },
-  pressed: {
-    opacity: 0.75,
-  },
-});

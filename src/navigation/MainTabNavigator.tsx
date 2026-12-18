@@ -2,23 +2,29 @@ import Feather from '@expo/vector-icons/Feather';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { FavouritesScreen } from '../features/favourites/screens/FavouritesScreen';
 import { ProfileScreen } from '../features/profile/screens/ProfileScreen';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useThemeColors } from '../theme/hooks';
 import { DiscoverNavigator } from './DiscoverNavigator';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export function MainTabNavigator() {
+  const colors = useThemeColors();
+
   return (
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.mutedText,
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
+          borderTopWidth: 1,
           paddingTop: spacing.xs,
+          paddingBottom: spacing.xs,
+          minHeight: 64,
         },
         tabBarItemStyle: {
           minHeight: 48,
@@ -26,6 +32,7 @@ export function MainTabNavigator() {
         tabBarLabelStyle: {
           fontSize: typography.fontSize.xs,
           fontWeight: typography.fontWeight.semibold,
+          marginBottom: spacing.xs,
         },
       }}
     >

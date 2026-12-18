@@ -10,7 +10,9 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { colors, spacing, typography } from '../theme';
+import { spacing, typography } from '../theme';
+import { useAppTheme } from '../theme/hooks';
+import type { ThemeColors } from '../theme/colors';
 
 type IconName = ComponentProps<typeof Feather>['name'];
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
@@ -24,6 +26,58 @@ interface ButtonProps extends Omit<PressableProps, 'children' | 'style'> {
   textStyle?: StyleProp<TextStyle>;
 }
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    button: {
+      minHeight: 48,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.xl,
+      paddingVertical: spacing.md,
+      borderRadius: 16,
+    },
+    primary: {
+      backgroundColor: colors.primaryAction,
+    },
+    secondary: {
+      backgroundColor: colors.secondarySurface,
+    },
+    outline: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: colors.primaryAction,
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+    },
+    primaryText: {
+      color: colors.onPrimary,
+    },
+    secondaryText: {
+      color: colors.onSecondarySurface,
+    },
+    outlineText: {
+      color: colors.primaryText,
+    },
+    ghostText: {
+      color: colors.primaryText,
+    },
+    label: {
+      fontSize: typography.fontSize.md,
+      fontWeight: typography.fontWeight.semibold,
+    },
+    disabled: {
+      opacity: 0.55,
+    },
+    pressed: {
+      opacity: 0.82,
+      transform: [{ scale: 0.985 }],
+    },
+  });
+}
+
 export function Button({
   title,
   variant = 'primary',
@@ -35,8 +89,16 @@ export function Button({
   accessibilityLabel,
   ...pressableProps
 }: ButtonProps) {
+  const { colors, styles } = useAppTheme(createStyles);
   const isDisabled = disabled || loading;
-  const contentColor = variant === 'primary' ? colors.white : colors.primary;
+  const variantStyles = getVariantStyles(styles);
+  const variantTextStyles = getVariantTextStyles(styles);
+  const contentColor =
+    variant === 'primary'
+      ? colors.onPrimary
+      : variant === 'secondary'
+        ? colors.onSecondarySurface
+        : colors.primaryText;
 
   return (
     <Pressable
@@ -65,65 +127,16 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
-  button: {
-    minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    paddingVertical: spacing.md,
-    borderRadius: 14,
-  },
-  primary: {
-    backgroundColor: colors.primary,
-  },
-  secondary: {
-    backgroundColor: colors.secondary,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: colors.primary,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-  },
-  primaryText: {
-    color: colors.white,
-  },
-  secondaryText: {
-    color: colors.white,
-  },
-  outlineText: {
-    color: colors.primary,
-  },
-  ghostText: {
-    color: colors.primary,
-  },
-  label: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  disabled: {
-    opacity: 0.55,
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-});
-
-const variantStyles = {
+const getVariantStyles = (styles: ReturnType<typeof createStyles>) => ({
   primary: styles.primary,
   secondary: styles.secondary,
   outline: styles.outline,
   ghost: styles.ghost,
-} satisfies Record<ButtonVariant, ViewStyle>;
+}) satisfies Record<ButtonVariant, ViewStyle>;
 
-const variantTextStyles = {
+const getVariantTextStyles = (styles: ReturnType<typeof createStyles>) => ({
   primary: styles.primaryText,
   secondary: styles.secondaryText,
   outline: styles.outlineText,
   ghost: styles.ghostText,
-} satisfies Record<ButtonVariant, TextStyle>;
+}) satisfies Record<ButtonVariant, TextStyle>;

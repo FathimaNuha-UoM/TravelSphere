@@ -10,7 +10,29 @@ import {
   SafeAreaView,
   type Edge,
 } from 'react-native-safe-area-context';
-import { colors, spacing } from '../theme';
+import { spacing } from '../theme';
+import { useAppTheme } from '../theme/hooks';
+import type { ThemeColors } from '../theme/colors';
+
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+    scrollView: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: spacing.lg,
+      paddingVertical: spacing.xl,
+      gap: spacing.xl,
+    },
+    fill: {
+      flex: 1,
+    },
+  });
+}
 
 interface ScreenProps {
   children: React.ReactNode;
@@ -29,6 +51,8 @@ export function Screen({
   contentContainerStyle,
   scrollViewProps,
 }: ScreenProps) {
+  const { styles } = useAppTheme(createStyles);
+
   return (
     <SafeAreaView edges={edges} style={[styles.screen, style]}>
       {scrollable ? (
@@ -46,21 +70,3 @@ export function Screen({
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.xl,
-    gap: spacing.xl,
-  },
-  fill: {
-    flex: 1,
-  },
-});

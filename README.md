@@ -21,8 +21,10 @@ Travelers often discover destinations across multiple services, but have no simp
 - Country details with the country flag, capital, population, region, subregion, area, currencies, languages, and country code when supplied by the API.
 - User-scoped favourites with saved country summaries, duplicate-ID protection, and an empty state that links back to discovery.
 - Profile screen with the signed-in user's name and email and a logout action.
+- Persistent light and dark appearance modes, with a profile toggle and theme-aware navigation and status bar.
 - Travel Journal entries for favourite countries, with a 500-character note limit and one saved photo per entry.
 - Camera capture and gallery selection, photo preview/replacement/removal, permission prompts, and a settings shortcut when permission cannot be requested again.
+- Country flags prefer the API PNG image, retry with its SVG image when the PNG fails, and show the API country code if neither image can be displayed.
 
 ### Personal Notes & Photos twist
 
@@ -39,13 +41,13 @@ Each authenticated user can attach a note, a photo, or both to a favourite count
 | Authentication token storage | Expo SecureStore |
 | Local favourites and journal metadata | AsyncStorage |
 | Persistent journal photos and selection | Expo FileSystem and Expo ImagePicker |
-| Icons | Feather via `@expo/vector-icons` |
+| Icons and country SVG flags | Feather via `@expo/vector-icons`; `react-native-svg` |
 | Tests | Jest, `jest-expo`, and React Native Testing Library |
 | Linting | ESLint with `eslint-config-expo` |
 
 ## Architecture overview
 
-`App.tsx` provides the Redux store and safe-area context, then renders `RootNavigator`. The root navigator restores authentication and hydrates the signed-in user's favourites and journal before displaying the application tabs.
+`App.tsx` provides the Redux store and safe-area context, then renders `RootNavigator`. The root navigator restores authentication, hydrates the saved theme, and hydrates the signed-in user's favourites and journal before displaying the application tabs.
 
 The authentication navigator contains Login and Registration. Authenticated users get bottom tabs for Discover, Favourites, and Profile. Discover owns a native stack with `DiscoverHome`, `CountryDetails`, and `TravelJournal`; navigation carries typed country IDs rather than whole country objects.
 
@@ -54,7 +56,7 @@ Feature code is grouped under `src/features`. Screens, API services, validation,
 ```text
 src/
   components/          Shared buttons, cards, inputs, screen and UI states
-  theme/               Color, typography, and spacing tokens
+  theme/               Light/dark color, typography, spacing, Redux state, and AsyncStorage
   navigation/          Auth, tab, and Discover stack navigators and route types
   features/
     auth/              Login, registration, auth API, validation, Redux, SecureStore
@@ -106,6 +108,7 @@ The original REST Countries v3.1 endpoint returned a deprecation error without c
 
 - **Redux Toolkit** stores authentication, favourites, journal entries, and API cache state. Serializable-state checking remains enabled.
 - **RTK Query** performs login/current-user/registration and country requests, and caches country responses.
+- **Theme preferences** are stored as the `light` or `dark` value at `@travelsphere/theme/v1` in AsyncStorage. Redux hydrates this value during startup; light mode is used if no valid preference is stored. Theme tokens are centralized and shared by screens, reusable components, navigation, and the status bar.
 - **Expo SecureStore** stores native authentication tokens. Tokens are not written to AsyncStorage.
 - **AsyncStorage** stores versioned favourites and journal metadata using user-scoped keys. Favourite summaries are retained so the Favourites screen can display saved countries without refetching the whole country list.
 - **Expo FileSystem** copies selected images from temporary picker locations into the application's document directory. AsyncStorage keeps only the persistent URI and note metadata; Redux and AsyncStorage do not hold image bytes or Base64.
@@ -131,7 +134,9 @@ npx expo lint
 npx expo-doctor
 ```
 
-**Recorded results for this implementation:** 14 Jest suites passed (37 tests passed, 0 failed); TypeScript completed with no errors; ESLint completed with no warnings or errors; Expo Doctor reported 20/20 checks passed.
+**Phase 9 baseline:** 14 Jest suites passed (37 tests); TypeScript and ESLint passed; Expo Doctor reported 20/20 checks passed at that phase.
+
+**Phase 11 verification:** 18 Jest suites passed (46 tests, 0 failed); `npx tsc --noEmit` passed; `npm run lint` passed. Expo Doctor was not run for Phase 11 because permission to execute the command was declined. The additional tests cover light/dark preference restoration, persistence and storage errors, country flag source fallback ordering, favourite flag URL retention, and WCAG AA text contrast for both palettes.
 
 Tests cover login/registration validation, auth error and session state, country search/region filtering and API error messages, missing country information, favourite add/remove and duplicate handling, journal note validation/state/persistence, storage failures, denied/cancelled photo selection, missing-photo fallback, and shared loading/error/retry/empty UI states. External storage and native image-picker behavior are mocked. These results do not replace manual end-to-end testing against live services or on a physical device.
 
@@ -142,6 +147,8 @@ Tests cover login/registration validation, auth error and session state, country
 3. **Persist photo files, not image payloads.** Picked photos are copied to the app's document directory and only their local URI is saved with the journal metadata, avoiding large Base64/image values in app state and storage.
 4. **Use typed nested navigation with distinct route names.** Country routes receive country IDs. The nested Discover home route is `DiscoverHome`, distinct from the visible `Discover` tab name, preventing the previously reported duplicate-name warning.
 5. **Keep API work in RTK Query.** RTK Query provides request state and response caching in the same Redux store used by the app's other features.
+6. **Keep theme choice small and local.** A serializable Redux mode value is persisted in AsyncStorage, and centralized semantic color tokens keep light/dark contrast consistent without changing authentication or country data.
+7. **Use the provider's actual flag assets.** A failed PNG falls back to the same API response's SVG; if both fail, the country code is shown instead of substituting an unrelated flag.
 
 ## Screenshots
 

@@ -37,6 +37,26 @@ describe('travel journal persistence', () => {
     expect(AsyncStorage.getItem).toHaveBeenCalledWith('@travelsphere/journal/v1/32');
   });
 
+  it('persists and restores a note-only entry', async () => {
+    const noteOnlyEntry = { ...entry, note: 'A quiet morning in Kyoto.', photoUri: null };
+    let serialized = '';
+    jest.mocked(AsyncStorage.setItem).mockImplementation(async (_key, value) => {
+      serialized = value;
+    });
+    jest.mocked(AsyncStorage.getItem).mockImplementation(async () => serialized);
+
+    await writeJournalData(32, {
+      entries: [noteOnlyEntry],
+      pendingPhotoDeletes: [],
+    });
+
+    await expect(readJournalData(32)).resolves.toEqual({
+      entries: [noteOnlyEntry],
+      pendingPhotoDeletes: [],
+    });
+    expect(AsyncStorage.getItem).toHaveBeenCalledWith('@travelsphere/journal/v1/32');
+  });
+
   it('rejects entries belonging to another user', async () => {
     jest.mocked(AsyncStorage.getItem).mockResolvedValue(
       JSON.stringify({

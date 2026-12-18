@@ -16,5 +16,6 @@ export function toFavoriteCountry(
     capital: country.capital?.trim() || null,
     region: country.region?.trim() || null,
     flagUrl: country.flags?.png?.trim() || country.flags?.svg?.trim() || null,
+    flagSvgUrl: country.flags?.svg?.trim() || null,
   };
 }

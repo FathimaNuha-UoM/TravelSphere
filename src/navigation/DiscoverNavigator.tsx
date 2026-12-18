@@ -2,12 +2,15 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { CountryDetailsScreen } from '../features/countries/screens/CountryDetailsScreen';
 import { DiscoverScreen } from '../features/countries/screens/DiscoverScreen';
 import { TravelJournalScreen } from '../features/journal/screens/TravelJournalScreen';
-import { colors, typography } from '../theme';
+import { typography } from '../theme';
+import { useThemeColors } from '../theme/hooks';
 import type { DiscoverStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<DiscoverStackParamList>();
 
 export function DiscoverNavigator() {
+  const colors = useThemeColors();
+
   return (
     <Stack.Navigator
       initialRouteName="DiscoverHome"
