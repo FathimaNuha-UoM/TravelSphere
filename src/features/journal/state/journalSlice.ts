@@ -216,6 +216,55 @@ export const deleteJournalEntry = createAsyncThunk<
   },
 );
 
+export const deleteJournalNote = createAsyncThunk<
+  JournalMutationResult,
+  JournalMutationInput,
+  JournalThunkConfig
+>(
+  'journal/deleteNote',
+  async ({ userId, countryId }, { getState, rejectWithValue }) => {
+    const state = getState();
+    const journal = state.journal;
+    if (journal.userId !== userId || journal.status !== 'ready') {
+      return rejectWithValue('Your travel journal is not ready to be updated yet.');
+    }
+    if (!state.favourites.countries.some((country) => country.countryId === countryId)) {
+      return rejectWithValue('You can only manage a travel journal for a favourite country.');
+    }
+
+    const currentEntry = journal.entries.find((entry) => entry.countryId === countryId);
+    if (!currentEntry?.note) {
+      return rejectWithValue('This travel journal note no longer exists.');
+    }
+
+    const entry = currentEntry.photoUri
+      ? { ...currentEntry, note: '', updatedAt: Date.now() }
+      : undefined;
+    const entries = entry
+      ? journal.entries.map((savedEntry) =>
+          savedEntry.countryId === countryId ? entry : savedEntry,
+        )
+      : journal.entries.filter((savedEntry) => savedEntry.countryId !== countryId);
+
+    try {
+      await writeJournalData(userId, {
+        entries,
+        pendingPhotoDeletes: journal.pendingPhotoDeletes,
+      });
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error, 'Could not delete your travel journal note.'));
+    }
+
+    return {
+      countryId,
+      entry,
+      entries,
+      pendingPhotoDeletes: journal.pendingPhotoDeletes,
+      error: null,
+    };
+  },
+);
+
 export const retryJournalStorage = createAsyncThunk<
   JournalMutationResult,
   number,
@@ -331,6 +380,21 @@ const journalSlice = createSlice({
       .addCase(deleteJournalEntry.rejected, (state, action) => {
         if (state.userId === action.meta.arg.userId && state.status === 'ready') {
           state.error = action.payload ?? 'Could not delete your travel journal.';
+        }
+      })
+      .addCase(deleteJournalNote.pending, (state) => {
+        state.error = null;
+      })
+      .addCase(deleteJournalNote.fulfilled, (state, action) => {
+        if (state.userId !== action.meta.arg.userId) {
+          return;
+        }
+        state.entries = action.payload.entries ?? state.entries;
+        state.error = action.payload.error;
+      })
+      .addCase(deleteJournalNote.rejected, (state, action) => {
+        if (state.userId === action.meta.arg.userId && state.status === 'ready') {
+          state.error = action.payload ?? 'Could not delete your travel journal note.';
         }
       })
       .addCase(retryJournalStorage.pending, (state) => {

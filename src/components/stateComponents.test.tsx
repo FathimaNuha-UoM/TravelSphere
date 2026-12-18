@@ -4,6 +4,18 @@ import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
 import { LoadingState } from './LoadingState';
 
+jest.mock('../theme/hooks', () => ({
+  useAppTheme: () => ({
+    colors: {
+      primary: '#0D9488',
+      onPrimary: '#FFFFFF',
+      onSecondarySurface: '#FFFFFF',
+      danger: '#B91C1C',
+    },
+    styles: {},
+  }),
+}));
+
 jest.mock('@expo/vector-icons/Feather', () => ({
   __esModule: true,
   default: () => null,

@@ -9,7 +9,9 @@ import {
   View,
 } from 'react-native';
 import { Button, Card, Input, Screen } from '../../../components';
-import { colors, spacing, typography } from '../../../theme';
+import { spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
 import { clearAuthError, registerUser } from '../state/authSlice';
 import { useAppDispatch, useAppSelector } from '../state/hooks';
 import { validateRegistration } from '../validation';
@@ -28,7 +30,97 @@ const initialValues: RegistrationInput = {
   password: '',
 };
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    content: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingVertical: spacing.xl,
+    },
+    keyboard: {
+      flex: 1,
+      justifyContent: 'center',
+      gap: spacing.xl,
+    },
+    header: {
+      gap: spacing.sm,
+    },
+    brand: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginBottom: spacing.sm,
+    },
+    brandIcon: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 15,
+      backgroundColor: colors.primary,
+    },
+    brandName: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 1.4,
+    },
+    title: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.title,
+      fontWeight: typography.fontWeight.bold,
+      lineHeight: typography.lineHeight.title,
+    },
+    subtitle: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.md,
+      lineHeight: typography.lineHeight.normal,
+    },
+    form: {
+      gap: spacing.lg,
+    },
+    error: {
+      color: colors.danger,
+      fontSize: typography.fontSize.sm,
+      lineHeight: typography.lineHeight.tight,
+    },
+    disclaimer: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+      lineHeight: typography.lineHeight.tight,
+    },
+    submit: {
+      marginTop: spacing.xs,
+    },
+    footer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+    },
+    footerText: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+    },
+    linkButton: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+    },
+    link: {
+      color: colors.primaryText,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.bold,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+  });
+}
+
 export function RegisterScreen({ onBackToLogin, onRegistered }: RegisterScreenProps) {
+  const { colors, styles } = useAppTheme(createStyles);
   const dispatch = useAppDispatch();
   const { error, isLoading } = useAppSelector((state) => state.auth);
   const [values, setValues] = useState(initialValues);
@@ -182,89 +274,3 @@ export function RegisterScreen({ onBackToLogin, onRegistered }: RegisterScreenPr
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: spacing.xl,
-  },
-  keyboard: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: spacing.xl,
-  },
-  header: {
-    gap: spacing.sm,
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  brandIcon: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: colors.primary,
-  },
-  brandName: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 1.4,
-  },
-  title: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-  },
-  subtitle: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.md,
-    lineHeight: typography.lineHeight.normal,
-  },
-  form: {
-    gap: spacing.lg,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.tight,
-  },
-  disclaimer: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.xs,
-    lineHeight: typography.lineHeight.tight,
-  },
-  submit: {
-    marginTop: spacing.xs,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  footerText: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-  },
-  linkButton: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  link: {
-    color: colors.primary,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-});

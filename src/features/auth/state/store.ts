@@ -3,6 +3,7 @@ import { authApi } from '../api/authApi';
 import { countriesApi } from '../../countries/api/countriesApi';
 import favouritesReducer from '../../favourites/state/favouritesSlice';
 import journalReducer from '../../journal/state/journalSlice';
+import themeReducer from '../../../theme/themeSlice';
 import authReducer from './authSlice';
 
 export const store = configureStore({
@@ -10,6 +11,7 @@ export const store = configureStore({
     auth: authReducer,
     favourites: favouritesReducer,
     journal: journalReducer,
+    theme: themeReducer,
     [authApi.reducerPath]: authApi.reducer,
     [countriesApi.reducerPath]: countriesApi.reducer,
   },

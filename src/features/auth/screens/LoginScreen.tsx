@@ -9,7 +9,9 @@ import {
   View,
 } from 'react-native';
 import { Button, Card, Input, Screen } from '../../../components';
-import { colors, spacing, typography } from '../../../theme';
+import { spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
 import { clearAuthError, loginUser } from '../state/authSlice';
 import { useAppDispatch, useAppSelector } from '../state/hooks';
 import { validateLogin } from '../validation';
@@ -20,7 +22,125 @@ interface LoginScreenProps {
   registrationNotice?: string;
 }
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    content: {
+      flexGrow: 1,
+      justifyContent: 'center',
+      paddingVertical: spacing['2xl'],
+    },
+    keyboard: {
+      flex: 1,
+      justifyContent: 'center',
+      gap: spacing['2xl'],
+    },
+    brand: {
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    brandIcon: {
+      width: 60,
+      height: 60,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.xs,
+      borderRadius: 20,
+      backgroundColor: colors.primary,
+    },
+    brandName: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 1.8,
+    },
+    tagline: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+    },
+    heading: {
+      gap: spacing.sm,
+    },
+    title: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.title,
+      fontWeight: typography.fontWeight.bold,
+      lineHeight: typography.lineHeight.title,
+    },
+    subtitle: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.md,
+      lineHeight: typography.lineHeight.normal,
+    },
+    form: {
+      gap: spacing.lg,
+    },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+      padding: spacing.md,
+      borderRadius: 14,
+      backgroundColor: colors.successSoft,
+    },
+    noticeText: {
+      flex: 1,
+      color: colors.success,
+      fontSize: typography.fontSize.sm,
+      lineHeight: typography.lineHeight.tight,
+    },
+    demoCredentials: {
+      gap: spacing.xs,
+      padding: spacing.md,
+      borderRadius: 14,
+      backgroundColor: colors.subtle,
+    },
+    demoLabel: {
+      color: colors.primaryText,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 0.8,
+    },
+    demoText: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.sm,
+    },
+    error: {
+      color: colors.danger,
+      fontSize: typography.fontSize.sm,
+      lineHeight: typography.lineHeight.tight,
+    },
+    submit: {
+      marginTop: spacing.sm,
+    },
+    footer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexWrap: 'wrap',
+      gap: spacing.xs,
+    },
+    footerText: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+    },
+    linkButton: {
+      minHeight: 48,
+      justifyContent: 'center',
+      paddingHorizontal: spacing.sm,
+    },
+    link: {
+      color: colors.primaryText,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.bold,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+  });
+}
+
 export function LoginScreen({ onRegister, registrationNotice }: LoginScreenProps) {
+  const { colors, styles } = useAppTheme(createStyles);
   const dispatch = useAppDispatch();
   const { error, isLoading } = useAppSelector((state) => state.auth);
   const [username, setUsername] = useState('');
@@ -139,117 +259,3 @@ export function LoginScreen({ onRegister, registrationNotice }: LoginScreenProps
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingVertical: spacing['2xl'],
-  },
-  keyboard: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: spacing['2xl'],
-  },
-  brand: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  brandIcon: {
-    width: 56,
-    height: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-  },
-  brandName: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 1.8,
-  },
-  tagline: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-  },
-  heading: {
-    gap: spacing.sm,
-  },
-  title: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-  },
-  subtitle: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.md,
-    lineHeight: typography.lineHeight.normal,
-  },
-  form: {
-    gap: spacing.lg,
-  },
-  notice: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: 12,
-    backgroundColor: '#F0FDF4',
-  },
-  noticeText: {
-    flex: 1,
-    color: colors.success,
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.tight,
-  },
-  demoCredentials: {
-    gap: spacing.xs,
-    padding: spacing.md,
-    borderRadius: 12,
-    backgroundColor: '#F1F5F9',
-  },
-  demoLabel: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 0.8,
-  },
-  demoText: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.sm,
-  },
-  error: {
-    color: colors.danger,
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.tight,
-  },
-  submit: {
-    marginTop: spacing.sm,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  footerText: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-  },
-  linkButton: {
-    minHeight: 48,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-  },
-  link: {
-    color: colors.primary,
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-});

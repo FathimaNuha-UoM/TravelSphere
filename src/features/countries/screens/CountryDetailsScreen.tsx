@@ -1,15 +1,15 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
 import {
-  Image,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Screen } from '../../../components';
-import { colors, spacing, typography } from '../../../theme';
+import { spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
 import type { DiscoverStackParamList } from '../../../navigation/types';
 import { useAppDispatch, useAppSelector } from '../../auth/state/hooks';
 import { FavoriteStorageNotice } from '../../favourites/components/FavoriteStorageNotice';
@@ -21,16 +21,198 @@ import { JournalPhotoPreview } from '../../journal/components/JournalPhotoPrevie
 import { JournalStorageNotice } from '../../journal/components/JournalStorageNotice';
 import { hydrateJournal, retryJournalStorage } from '../../journal/state/journalSlice';
 import { selectJournalEntryByCountryId } from '../../journal/state/selectors';
-import { CountryInfoCard } from '../components/CountryInfoCard';
+import { CountryFlag } from '../components/CountryFlag';
 import { getCountriesErrorMessage, useGetCountryByCodeQuery } from '../api/countriesApi';
 import { hasCountryInformation } from '../utils/countryInformation';
+import type { ComponentProps } from 'react';
 import type { CountryCurrency, CountryLanguage } from '../types';
 
 type Props = NativeStackScreenProps<DiscoverStackParamList, 'CountryDetails'>;
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    content: {
+      flexGrow: 1,
+      paddingBottom: spacing['2xl'],
+    },
+    backButton: {
+      alignSelf: 'flex-start',
+      marginBottom: spacing.sm,
+      paddingHorizontal: spacing.sm,
+    },
+    state: {
+      flex: 1,
+      justifyContent: 'center',
+    },
+    sections: {
+      gap: spacing.lg,
+    },
+    hero: {
+      gap: spacing.md,
+      padding: spacing.lg,
+    },
+    flagFrame: {
+      width: '100%',
+      borderRadius: 18,
+    },
+    countryName: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.title,
+      fontWeight: typography.fontWeight.bold,
+      lineHeight: typography.lineHeight.title,
+      textAlign: 'center',
+    },
+    countryCode: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+      textAlign: 'center',
+    },
+    actionGroup: {
+      alignItems: 'center',
+      gap: spacing.xs,
+      marginTop: spacing.xs,
+    },
+    helperText: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+      textAlign: 'center',
+    },
+    sectionHeading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    sectionTitle: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.lg,
+      fontWeight: typography.fontWeight.bold,
+    },
+    updating: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+    },
+    infoGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 12,
+    },
+    infoCard: {
+      aspectRatio: 2,
+      minHeight: 0,
+      flexGrow: 0,
+      justifyContent: 'center',
+      gap: spacing.xs,
+      padding: 14,
+      borderRadius: 16,
+    },
+    infoCardHeading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    infoCardLabel: {
+      flex: 1,
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.semibold,
+    },
+    infoCardValue: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.bold,
+      lineHeight: 16,
+    },
+    additionalInfoCard: {
+      flexDirection: 'row',
+      gap: spacing.md,
+      padding: 14,
+      borderRadius: 16,
+    },
+    additionalInfoItem: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+    additionalInfoLabel: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.semibold,
+    },
+    additionalInfoValue: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.sm,
+      fontWeight: typography.fontWeight.semibold,
+    },
+    notesCard: {
+      gap: spacing.md,
+    },
+    journalNote: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.md,
+      lineHeight: typography.lineHeight.normal,
+    },
+    journalPhoto: {
+      width: '100%',
+      minHeight: 180,
+    },
+    notesHeading: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+    },
+    notesIcon: {
+      width: 44,
+      height: 44,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 14,
+      backgroundColor: colors.primarySoft,
+    },
+    notesTitleContainer: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+    notesTitle: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.md,
+      fontWeight: typography.fontWeight.bold,
+    },
+    phaseLabel: {
+      color: colors.primaryText,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.bold,
+      letterSpacing: 0.6,
+    },
+    mutedText: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+      lineHeight: typography.lineHeight.normal,
+      textAlign: 'center',
+    },
+  });
+}
+
 function formatNumber(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value)
-    ? new Intl.NumberFormat().format(value)
+    ? new Intl.NumberFormat('en').format(value)
+    : 'Not available';
+}
+
+function formatPopulation(value: number | null | undefined): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return 'Not available';
+  }
+  if (value >= 1_000_000) {
+    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
+  }
+  if (value >= 1_000) {
+    return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}K`;
+  }
+  return formatNumber(value);
+}
+
+function formatArea(value: number | null | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? `${formatNumber(value)} km²`
     : 'Not available';
 }
 
@@ -42,12 +224,8 @@ function formatCurrencies(currencies: CountryCurrency[] | null | undefined): str
         return null;
       }
 
-      const details = [
-        currency.code?.trim() !== name ? currency.code?.trim() : undefined,
-        currency.symbol?.trim(),
-      ].filter(Boolean);
-
-      return details.length > 0 ? `${name} (${details.join(', ')})` : name;
+      const symbol = currency.symbol?.trim();
+      return symbol ? `${name} (${symbol})` : name;
     })
     .filter((currency): currency is string => currency !== null);
 
@@ -71,6 +249,7 @@ function formatLanguages(languages: CountryLanguage[] | null | undefined): strin
 }
 
 export function CountryDetailsScreen({ navigation, route }: Props) {
+  const { colors, styles } = useAppTheme(createStyles);
   const { countryId } = route.params;
   const { width } = useWindowDimensions();
   const dispatch = useAppDispatch();
@@ -85,19 +264,37 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
   const journalEntry = useAppSelector((state) =>
     selectJournalEntryByCountryId(state, countryId),
   );
-  const [failedFlagUrl, setFailedFlagUrl] = useState<string | null>(null);
   const { data: country, error, isFetching, isLoading, refetch } =
     useGetCountryByCodeQuery(countryId);
 
-  const flagUrl = country?.flags?.png || country?.flags?.svg || null;
-  const flagFailed = flagUrl !== null && failedFlagUrl === flagUrl;
   const countryName = country?.name?.trim() || 'Country name unavailable';
   const favoriteCountry = country ? toFavoriteCountry(country, countryId) : null;
   const errorMessage = error ? getCountriesErrorMessage(error) : null;
   const hasCountryInfo = hasCountryInformation(country);
-  const cardWidth =
-    width >= 720 ? (width - spacing.lg * 2 - spacing.md) / 2 : width - spacing.lg * 2;
+  const cardWidth = (width - spacing.lg * 2 - 12) / 2;
   const flagHeight = Math.min(Math.max(width * 0.42, 150), 250);
+  const renderInfoCard = (
+    icon: ComponentProps<typeof Feather>['name'],
+    label: string,
+    value: string,
+    valueLines: 1 | 2 = 1,
+  ) => (
+    <Card style={[styles.infoCard, { width: cardWidth }]}>
+      <View style={styles.infoCardHeading}>
+        <Feather color={colors.primary} name={icon} size={15} />
+        <Text ellipsizeMode="tail" numberOfLines={1} style={styles.infoCardLabel}>
+          {label}
+        </Text>
+      </View>
+      <Text
+        ellipsizeMode="tail"
+        numberOfLines={valueLines}
+        style={styles.infoCardValue}
+      >
+        {value}
+      </Text>
+    </Card>
+  );
   const retryJournal = () => {
     if (!user) {
       return;
@@ -167,22 +364,12 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
           ) : null}
 
           <Card style={styles.hero}>
-            <View style={[styles.flagFrame, { height: flagHeight }]}>
-              {flagUrl && !flagFailed ? (
-                <Image
-                  accessibilityLabel={`${countryName} flag`}
-                  onError={() => setFailedFlagUrl(flagUrl)}
-                  resizeMode="contain"
-                  source={{ uri: flagUrl }}
-                  style={styles.flag}
-                />
-              ) : (
-                <View style={styles.flagFallback}>
-                  <Feather color={colors.mutedText} name="flag" size={32} />
-                  <Text style={styles.mutedText}>Flag unavailable</Text>
-                </View>
-              )}
-            </View>
+            <CountryFlag
+              countryCode={country.alpha3Code || countryId}
+              countryName={countryName}
+              flags={country.flags}
+              style={[styles.flagFrame, { height: flagHeight }]}
+            />
             <Text style={styles.countryName}>{countryName}</Text>
             <Text style={styles.countryCode}>Country code · {country.alpha3Code || countryId}</Text>
             <View style={styles.actionGroup}>
@@ -204,55 +391,40 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
             {isFetching ? <Text style={styles.updating}>Updating…</Text> : null}
           </View>
           <View style={styles.infoGrid}>
-            <CountryInfoCard
-              icon="map-pin"
-              label="CAPITAL"
-              style={{ width: cardWidth }}
-              value={country.capital?.trim() || 'Not available'}
-            />
-            <CountryInfoCard
-              icon="users"
-              label="POPULATION"
-              style={{ width: cardWidth }}
-              value={formatNumber(country.population)}
-            />
-            <CountryInfoCard
-              icon="globe"
-              label="REGION"
-              style={{ width: cardWidth }}
-              value={country.region?.trim() || 'Not available'}
-            />
-            <CountryInfoCard
-              icon="map"
-              label="SUBREGION"
-              style={{ width: cardWidth }}
-              value={country.subregion?.trim() || 'Not available'}
-            />
-            <CountryInfoCard
-              icon="maximize"
-              label="AREA"
-              style={{ width: cardWidth }}
-              value={formatNumber(country.area)}
-            />
-            <CountryInfoCard
-              icon="credit-card"
-              label="CURRENCY"
-              style={{ width: cardWidth }}
-              value={formatCurrencies(country.currencies)}
-            />
-            <CountryInfoCard
-              icon="message-circle"
-              label="LANGUAGES"
-              style={{ width: cardWidth }}
-              value={formatLanguages(country.languages)}
-            />
-            <CountryInfoCard
-              icon="hash"
-              label="COUNTRY CODE"
-              style={{ width: cardWidth }}
-              value={country.alpha3Code || countryId}
-            />
+            {renderInfoCard('users', 'POPULATION', formatPopulation(country.population))}
+            {renderInfoCard('globe', 'REGION', country.region?.trim() || 'Not available')}
+            {renderInfoCard('map', 'SUBREGION', country.subregion?.trim() || 'Not available')}
+            {renderInfoCard('maximize', 'AREA', formatArea(country.area))}
+            {renderInfoCard(
+              'credit-card',
+              'CURRENCY',
+              formatCurrencies(country.currencies),
+              2,
+            )}
+            {renderInfoCard('hash', 'COUNTRY CODE', country.alpha3Code || countryId)}
           </View>
+          <Card style={styles.additionalInfoCard}>
+            <View style={styles.additionalInfoItem}>
+              <Text style={styles.additionalInfoLabel}>CAPITAL</Text>
+              <Text
+                ellipsizeMode="tail"
+                numberOfLines={1}
+                style={styles.additionalInfoValue}
+              >
+                {country.capital?.trim() || 'Not available'}
+              </Text>
+            </View>
+            <View style={styles.additionalInfoItem}>
+              <Text style={styles.additionalInfoLabel}>LANGUAGES</Text>
+              <Text
+                ellipsizeMode="tail"
+                numberOfLines={2}
+                style={styles.additionalInfoValue}
+              >
+                {formatLanguages(country.languages)}
+              </Text>
+            </View>
+          </Card>
 
           <Card style={styles.notesCard}>
             <View style={styles.notesHeading}>
@@ -314,129 +486,3 @@ export function CountryDetailsScreen({ navigation, route }: Props) {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  content: {
-    flexGrow: 1,
-    paddingBottom: spacing['2xl'],
-  },
-  backButton: {
-    alignSelf: 'flex-start',
-    marginBottom: spacing.sm,
-    paddingHorizontal: spacing.sm,
-  },
-  state: {
-    flex: 1,
-    justifyContent: 'center',
-  },
-  sections: {
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.md,
-    padding: spacing.lg,
-  },
-  flagFrame: {
-    width: '100%',
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: colors.background,
-  },
-  flag: {
-    width: '100%',
-    height: '100%',
-  },
-  flagFallback: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  countryName: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-    lineHeight: typography.lineHeight.title,
-    textAlign: 'center',
-  },
-  countryCode: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-    textAlign: 'center',
-  },
-  actionGroup: {
-    alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
-  },
-  helperText: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.xs,
-    textAlign: 'center',
-  },
-  sectionHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
-  },
-  updating: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.xs,
-  },
-  infoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
-  notesCard: {
-    gap: spacing.md,
-  },
-  journalNote: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.md,
-    lineHeight: typography.lineHeight.normal,
-  },
-  journalPhoto: {
-    width: '100%',
-    minHeight: 180,
-  },
-  notesHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  notesIcon: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 14,
-    backgroundColor: '#CCFBF1',
-  },
-  notesTitleContainer: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  notesTitle: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.bold,
-  },
-  phaseLabel: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 0.6,
-  },
-  mutedText: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.normal,
-    textAlign: 'center',
-  },
-});

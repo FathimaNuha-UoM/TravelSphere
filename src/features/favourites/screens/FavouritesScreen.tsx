@@ -5,7 +5,9 @@ import { EmptyState, LoadingState, Screen } from '../../../components';
 import { useAppDispatch, useAppSelector } from '../../auth/state/hooks';
 import { CountryCard } from '../../countries/components/CountryCard';
 import type { Country } from '../../countries/types';
-import { colors, spacing, typography } from '../../../theme';
+import { spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
 import type { MainTabParamList } from '../../../navigation/types';
 import { JournalStorageNotice } from '../../journal/components/JournalStorageNotice';
 import { hydrateJournal, retryJournalStorage } from '../../journal/state/journalSlice';
@@ -24,7 +26,55 @@ interface FavoriteCountryRowProps {
   onOpen: () => void;
 }
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    screen: {
+      flex: 1,
+    },
+    listContent: {
+      flexGrow: 1,
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing['2xl'],
+    },
+    header: {
+      gap: spacing.lg,
+      paddingBottom: spacing.sm,
+    },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    titleText: {
+      flex: 1,
+      gap: spacing.xs,
+    },
+    title: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.title,
+      fontWeight: typography.fontWeight.bold,
+    },
+    subtitle: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.md,
+      lineHeight: typography.lineHeight.normal,
+    },
+    separator: {
+      height: spacing.md,
+    },
+    rowActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+  });
+}
+
 function FavoriteCountryRow({ country, userId, onOpen }: FavoriteCountryRowProps) {
+  const { colors, styles } = useAppTheme(createStyles);
   const hasJournal = useAppSelector((state) =>
     selectHasJournalForCountry(state, country.countryId),
   );
@@ -33,7 +83,7 @@ function FavoriteCountryRow({ country, userId, onOpen }: FavoriteCountryRowProps
     alpha3Code: country.countryId,
     capital: country.capital,
     region: country.region,
-    flags: country.flagUrl ? { png: country.flagUrl } : null,
+    flags: { png: country.flagUrl, svg: country.flagSvgUrl },
   };
 
   return (
@@ -61,6 +111,7 @@ function FavoriteCountryRow({ country, userId, onOpen }: FavoriteCountryRowProps
 }
 
 export function FavouritesScreen({ navigation }: Props) {
+  const { colors, styles } = useAppTheme(createStyles);
   const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
   const countries = useAppSelector(selectFavoriteCountries);
@@ -157,47 +208,3 @@ export function FavouritesScreen({ navigation }: Props) {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  listContent: {
-    flexGrow: 1,
-    gap: spacing.md,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.xl,
-    paddingBottom: spacing['2xl'],
-  },
-  header: {
-    gap: spacing.lg,
-    paddingBottom: spacing.sm,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  titleText: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
-  },
-  subtitle: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.md,
-    lineHeight: typography.lineHeight.normal,
-  },
-  separator: {
-    height: spacing.md,
-  },
-  rowActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-});

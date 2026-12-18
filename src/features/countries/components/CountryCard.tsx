@@ -1,8 +1,6 @@
 import Feather from '@expo/vector-icons/Feather';
 import type { ReactNode } from 'react';
-import { useState } from 'react';
 import {
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -11,7 +9,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Card } from '../../../components';
-import { colors, spacing, typography } from '../../../theme';
+import { spacing, typography } from '../../../theme';
+import { useAppTheme } from '../../../theme/hooks';
+import type { ThemeColors } from '../../../theme/colors';
+import { CountryFlag } from './CountryFlag';
 import type { Country } from '../types';
 
 interface CountryCardProps {
@@ -21,11 +22,78 @@ interface CountryCardProps {
   style?: StyleProp<ViewStyle>;
 }
 
+function createStyles(colors: ThemeColors) {
+  return StyleSheet.create({
+    countryButton: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    card: {
+      flex: 1,
+      minHeight: 96,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+    },
+    pressed: {
+      opacity: 0.82,
+      transform: [{ scale: 0.99 }],
+    },
+    flagFrame: {
+      width: 68,
+      height: 48,
+      flexShrink: 0,
+    },
+    details: {
+      flex: 1,
+      minWidth: 0,
+      gap: spacing.xs,
+    },
+    name: {
+      color: colors.secondary,
+      fontSize: typography.fontSize.md,
+      fontWeight: typography.fontWeight.bold,
+    },
+    metadata: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.sm,
+    },
+    population: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+    },
+    regionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.xs,
+    },
+    region: {
+      color: colors.mutedText,
+      fontSize: typography.fontSize.xs,
+      fontWeight: typography.fontWeight.semibold,
+    },
+  });
+}
+
+function formatPopulation(population: number | null | undefined): string | null {
+  if (typeof population !== 'number' || !Number.isFinite(population)) {
+    return null;
+  }
+
+  return `Pop: ${new Intl.NumberFormat('en', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  }).format(population)}`;
+}
+
 export function CountryCard({ country, onPress, trailingAction, style }: CountryCardProps) {
-  const [failedFlagUrl, setFailedFlagUrl] = useState<string | null>(null);
-  const flagUrl = country.flags?.png || country.flags?.svg;
-  const flagFailed = flagUrl !== undefined && flagUrl === failedFlagUrl;
+  const { colors, styles } = useAppTheme(createStyles);
   const name = country.name?.trim() || 'Country name unavailable';
+  const population = formatPopulation(country.population);
 
   return (
     <Card style={[styles.card, style]}>
@@ -36,106 +104,29 @@ export function CountryCard({ country, onPress, trailingAction, style }: Country
         onPress={onPress}
         style={({ pressed }) => [styles.countryButton, pressed && styles.pressed]}
       >
-        <View style={styles.flagFrame}>
-          {flagUrl && !flagFailed ? (
-            <Image
-              accessibilityLabel={`${name} flag`}
-              onError={() => setFailedFlagUrl(flagUrl ?? null)}
-              resizeMode="cover"
-              source={{ uri: flagUrl }}
-              style={styles.flag}
-            />
-          ) : (
-            <View style={styles.flagFallback}>
-              <Feather color={colors.mutedText} name="flag" size={22} />
-              <Text style={styles.fallbackText}>Flag unavailable</Text>
-            </View>
-          )}
-        </View>
+        <CountryFlag
+          countryCode={country.alpha3Code}
+          countryName={name}
+          flags={country.flags}
+          style={styles.flagFrame}
+        />
         <View style={styles.details}>
-          <Text numberOfLines={2} style={styles.name}>
+          <Text ellipsizeMode="tail" numberOfLines={1} style={styles.name}>
             {name}
           </Text>
           <Text numberOfLines={1} style={styles.metadata}>
             Capital: {country.capital?.trim() || 'Not available'}
           </Text>
+          {population ? <Text style={styles.population}>{population}</Text> : null}
           <View style={styles.regionRow}>
-            <Feather color={colors.primary} name="map-pin" size={14} />
+            <Feather color={colors.mutedText} name="map-pin" size={14} />
             <Text style={styles.region}>
               {country.region?.trim() || 'Region unavailable'}
             </Text>
           </View>
         </View>
-        {onPress ? (
-          <Feather color={colors.mutedText} name="chevron-right" size={20} />
-        ) : null}
       </Pressable>
       {trailingAction}
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  countryButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  card: {
-    flex: 1,
-    minHeight: 116,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  pressed: {
-    opacity: 0.82,
-  },
-  flagFrame: {
-    width: 76,
-    height: 56,
-    flexShrink: 0,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 10,
-    backgroundColor: colors.background,
-  },
-  flag: {
-    width: '100%',
-    height: '100%',
-  },
-  flagFallback: {
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  fallbackText: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.xs,
-  },
-  details: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  name: {
-    color: colors.secondary,
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.bold,
-  },
-  metadata: {
-    color: colors.mutedText,
-    fontSize: typography.fontSize.sm,
-  },
-  regionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  region: {
-    color: colors.primary,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
-  },
-});

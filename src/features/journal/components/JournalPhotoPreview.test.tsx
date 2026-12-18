@@ -2,6 +2,13 @@
 import { act, render } from '@testing-library/react-native';
 import { JournalPhotoPreview } from './JournalPhotoPreview';
 
+jest.mock('../../../theme/hooks', () => ({
+  useAppTheme: () => ({
+    colors: { mutedText: '#64748B' },
+    styles: {},
+  }),
+}));
+
 jest.mock('@expo/vector-icons/Feather', () => ({
   __esModule: true,
   default: () => null,

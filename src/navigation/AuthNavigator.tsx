@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { LoginScreen } from '../features/auth/screens/LoginScreen';
 import { RegisterScreen } from '../features/auth/screens/RegisterScreen';
-import { colors } from '../theme';
+import { useThemeColors } from '../theme/hooks';
 import type { AuthStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 export function AuthNavigator() {
+  const colors = useThemeColors();
   const [registrationNotice, setRegistrationNotice] = useState<string>();
 
   return (
